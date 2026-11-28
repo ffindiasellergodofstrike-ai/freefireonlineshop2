@@ -1,11 +1,11 @@
 import { FirebaseRtdb } from './firebaseRtdb';
-import { generateEasebuzzRetrieveHash } from './easebuzz';
+import { isSabpaisaSuccess, type SabpaisaResponseParams } from './sabpaisa';
 
 export function isPaidOrderForProduct(order: any, userId: string, productId: string): boolean {
   return Boolean(
     order && order.userId === userId &&
     String(order.paymentStatus).toUpperCase() === 'PAID' &&
-    order.paymentProvider === 'Easebuzz' && Boolean(order.transactionId) &&
+    order.paymentProvider === 'SabPaisa' && Boolean(order.transactionId) &&
     !['REFUNDED', 'PARTIALLY_REFUNDED', 'REVOKED', 'CANCELLED', 'FAILED'].includes(String(order.status).toUpperCase()) &&
     order.deliveryStatus === 'DELIVERED' && order.downloadStatus === 'AVAILABLE' &&
     Array.isArray(order.items) && order.items.some((item: any) => item.productId === productId)
@@ -30,24 +30,34 @@ export async function findPaidPurchase(
   return null;
 }
 
-export function easebuzzRetrieveHash(key: string, txnid: string, salt: string): string {
-  return generateEasebuzzRetrieveHash({ key, txnid, salt });
-}
+export function matchesSabpaisaPaymentIdentity(
+  data: SabpaisaResponseParams | null | undefined,
+  order: any,
+  clientCode: string,
+): boolean {
+  const expectedAmount = Number(order?.total);
+  const rawReceived = data?.paidAmount !== undefined && data?.paidAmount !== '' && data?.paidAmount !== 'null'
+    ? data.paidAmount
+    : data?.amount;
+  const receivedAmount = Number(rawReceived);
+  const expectedTxnId = order?.sabpaisaClientTxnId || order?.transactionId || order?.orderNumber || order?.id;
 
-export function matchesEasebuzzPaymentIdentity(data: any, order: any, merchantKey: string): boolean {
-  const expectedAmount = Number(order.total);
-  const receivedAmount = Number(data?.amount);
   return Boolean(
     data &&
-    data.txnid === (order.easebuzzTxnId || order.transactionId || order.orderNumber || order.id) &&
-    (!data.key || data.key === merchantKey) &&
+    order &&
+    expectedTxnId &&
+    data.clientTxnId === expectedTxnId &&
+    (!data.clientCode || data.clientCode === clientCode) &&
     Number.isFinite(expectedAmount) && expectedAmount > 0 &&
     Number.isFinite(receivedAmount) && receivedAmount > 0 &&
     Math.round(expectedAmount * 100) === Math.round(receivedAmount * 100)
   );
 }
 
-export function matchesVerifiedEasebuzzPayment(data: any, order: any, merchantKey: string): boolean {
-  return matchesEasebuzzPaymentIdentity(data, order, merchantKey) &&
-    String(data.status).toLowerCase() === 'success';
+export function matchesVerifiedSabpaisaPayment(
+  data: SabpaisaResponseParams | null | undefined,
+  order: any,
+  clientCode: string,
+): boolean {
+  return matchesSabpaisaPaymentIdentity(data, order, clientCode) && isSabpaisaSuccess(data);
 }

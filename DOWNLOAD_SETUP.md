@@ -31,7 +31,7 @@ sessions, orders, purchases and download tokens require an authenticated remote
 database; if it is unavailable, the server denies access instead of trusting an
 instance's temporary memory. The local fallback is only for development.
 
-Admin **Verify with Easebuzz** reconciles an order against the gateway; it
+Admin **Verify with SabPaisa** reconciles an order against the gateway; it
 cannot mark an unverified order as paid. Admin **Revoke Access** blocks future
 ZIP and invoice downloads, but does **not** send a refund. Refunds must be
 handled separately through the payment provider and reconciled with your
@@ -41,16 +41,19 @@ failure callback arrives. Reconcile that order before retrying; starting a
 new checkout creates a separate order rather than overwriting an in-flight
 transaction reference.
 
-## Future Easebuzz activation
+## SabPaisa activation
 
 Configure these Vercel Environment Variables when the merchant account is ready:
 
 ```text
 APP_URL=https://your-production-domain.example
-EASEBUZZ_KEY=your-merchant-key
-EASEBUZZ_SALT=your-server-only-salt
-EASEBUZZ_ENV=test
+SABPAISA_CLIENT_CODE=your-client-code
+SABPAISA_TRANS_USERNAME=your-trans-username
+SABPAISA_TRANS_PASSWORD=your-trans-password
+SABPAISA_AUTH_KEY=your-auth-key
+SABPAISA_AUTH_IV=your-16-byte-auth-iv
+SABPAISA_ENV=test
 CRON_SECRET=a-long-random-secret
 ```
 
-Use `EASEBUZZ_ENV=prod` only after test payments and callbacks succeed. The salt and cron secret must never use a `VITE_` prefix or be exposed to browser code.
+Use `SABPAISA_ENV=prod` only after test payments and callbacks succeed. The `SABPAISA_AUTH_KEY`, `SABPAISA_AUTH_IV`, `SABPAISA_TRANS_PASSWORD`, and `CRON_SECRET` must never use a `VITE_` prefix or be exposed to browser code.

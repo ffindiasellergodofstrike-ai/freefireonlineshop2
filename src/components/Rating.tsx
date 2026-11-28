@@ -47,11 +47,11 @@ export const Rating: React.FC<RatingProps> = ({
           );
         })}
       </div>
-      <span className={`font-semibold text-slate-800 ${textSizes[size]}`}>
+      <span className={`font-semibold text-slate-800 tabular-nums ${textSizes[size]}`}>
         {score.toFixed(1)}
       </span>
       {showCount && reviewCount !== undefined && (
-        <span className={`text-slate-600 ${textSizes[size]}`}>
+        <span className={`text-slate-600 tabular-nums ${textSizes[size]}`}>
           ({reviewCount})
         </span>
       )}

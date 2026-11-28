@@ -43,39 +43,39 @@ export const Footer: React.FC = () => {
   return (
     <footer className="bg-slate-900 text-slate-300 pt-16 pb-12 border-t border-slate-800">
       {/* Top Value Proposition Grid */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 border-b border-slate-800/80">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-          <div className="flex flex-col gap-4 p-6 rounded-2xl bg-slate-800/20 border border-slate-800/60 hover:border-blue-500/30 transition-all duration-300 shadow-inner group">
-            <div className="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/20 group-hover:scale-105 transition-transform">
-              <ShieldCheck className="w-6 h-6" />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 border-b border-slate-800">
+        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
+          <div className="flex items-start gap-4 p-6">
+            <div className="w-10 h-10 rounded-lg bg-slate-800 text-blue-400 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5" />
             </div>
-            <div className="space-y-1.5">
-              <h4 className="text-base font-bold text-white tracking-tight">Authorized Digital Goods</h4>
-              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-normal">
+            <div className="space-y-1">
+              <h4 className="text-sm font-semibold text-white tracking-tight">Authorized Digital Goods</h4>
+              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
                 We only distribute digital products that we are fully authorized to sell, ensuring complete licensing confidence and legal peace of mind.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-col gap-4 p-6 rounded-2xl bg-slate-800/20 border border-slate-800/60 hover:border-emerald-500/30 transition-all duration-300 shadow-inner group">
-            <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20 group-hover:scale-105 transition-transform">
-              <Zap className="w-6 h-6" />
+          <div className="flex items-start gap-4 p-6">
+            <div className="w-10 h-10 rounded-lg bg-slate-800 text-blue-400 flex items-center justify-center shrink-0">
+              <Zap className="w-5 h-5" />
             </div>
-            <div className="space-y-1.5">
-              <h4 className="text-base font-bold text-white tracking-tight">Instant Electronic Delivery</h4>
-              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-normal">
+            <div className="space-y-1">
+              <h4 className="text-sm font-semibold text-white tracking-tight">Instant Electronic Delivery</h4>
+              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
                 Receive instant access to downloadable files, secure tokens, and documentation immediately upon payment verification.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-col gap-4 p-6 rounded-2xl bg-slate-800/20 border border-slate-800/60 hover:border-purple-500/30 transition-all duration-300 shadow-inner group">
-            <div className="w-12 h-12 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/20 group-hover:scale-105 transition-transform">
-              <RefreshCw className="w-6 h-6" />
+          <div className="flex items-start gap-4 p-6">
+            <div className="w-10 h-10 rounded-lg bg-slate-800 text-blue-400 flex items-center justify-center shrink-0">
+              <RefreshCw className="w-5 h-5" />
             </div>
-            <div className="space-y-1.5">
-              <h4 className="text-base font-bold text-white tracking-tight">Maintenance & Updates</h4>
-              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-normal">
+            <div className="space-y-1">
+              <h4 className="text-sm font-semibold text-white tracking-tight">Maintenance & Updates</h4>
+              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
                 Access maintenance releases, security patches, and future product enhancements directly from your account vault.
               </p>
             </div>
@@ -92,10 +92,10 @@ export const Footer: React.FC = () => {
               onClick={() => navigate('/')}
               className="flex items-center gap-2.5 cursor-pointer group w-fit"
             >
-              <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md">
+              <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white">
                 <Flame className="w-5 h-5 text-amber-300 fill-amber-400" />
               </div>
-              <span className="text-2xl font-extrabold text-white tracking-tight">
+              <span className="text-xl font-bold text-white tracking-tight">
                 FF<span className="text-blue-400">Digital</span>
               </span>
             </div>
@@ -105,9 +105,9 @@ export const Footer: React.FC = () => {
             </p>
 
             {/* Business Entity Block */}
-            <div className="p-4 rounded-2xl bg-slate-850/60 border border-slate-800 space-y-2 text-xs text-slate-400">
-              <div className="flex items-center gap-2 text-white font-bold">
-                <UserCheck className="w-4 h-4 text-emerald-400" />
+            <div className="p-4 rounded-xl bg-slate-800/50 border border-slate-800 space-y-2 text-xs text-slate-400">
+              <div className="flex items-center gap-2 text-white font-semibold">
+                <UserCheck className="w-4 h-4 text-slate-400 shrink-0" />
                 <span>Proprietorship: Prankrishna Das</span>
               </div>
               <p className="text-[11px] leading-relaxed">
@@ -116,17 +116,17 @@ export const Footer: React.FC = () => {
               <p className="text-[11px] leading-relaxed">
                 <strong className="text-slate-300">Permanent Address:</strong> 02 No Takimari, Mantadari, PO: Milanpally, Dist: Jalpaiguri, West Bengal - 735133, India
               </p>
-              <div className="pt-2 border-t border-slate-800/80 flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
-                <span className="flex items-center gap-1 text-slate-300">
-                  <Mail className="w-3.5 h-3.5 text-blue-400" />
+              <div className="pt-2 border-t border-slate-800 flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+                <span className="flex items-center gap-1.5 text-slate-300">
+                  <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   ffdigital.support@gmail.com
                 </span>
-                <span className="flex items-center gap-1 text-slate-300">
-                  <Phone className="w-3.5 h-3.5 text-emerald-400" />
+                <span className="flex items-center gap-1.5 text-slate-300 tabular-nums">
+                  <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   +91 9793970031
                 </span>
-                <span className="flex items-center gap-1 text-slate-300 w-full mt-0.5">
-                  <Clock className="w-3.5 h-3.5 text-purple-400" />
+                <span className="flex items-center gap-1.5 text-slate-300 w-full mt-0.5">
+                  <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   Mon - Sat, 10:00 AM - 6:00 PM IST
                 </span>
               </div>
@@ -134,12 +134,12 @@ export const Footer: React.FC = () => {
 
             {/* Newsletter Subscribe */}
             <div className="pt-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
                 Get Product Updates
               </p>
               {subscribed ? (
-                <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400 bg-emerald-950/40 border border-emerald-800/50 p-3 rounded-xl">
-                  <CheckCircle2 className="w-4 h-4" />
+                <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400 bg-emerald-950/40 border border-emerald-800/50 p-3 rounded-lg">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>Thank you! Your subscription was saved.</span>
                 </div>
               ) : (
@@ -151,12 +151,12 @@ export const Footer: React.FC = () => {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="Enter your email..."
-                      className="w-full pl-10 pr-3 py-2.5 text-xs bg-slate-800/90 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full pl-10 pr-3 py-2.5 text-xs bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-xl transition-colors shrink-0 shadow-sm cursor-pointer"
+                    className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-lg transition-colors shrink-0 cursor-pointer"
                   >
                     Subscribe
                   </button>

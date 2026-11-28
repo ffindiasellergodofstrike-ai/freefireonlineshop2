@@ -75,22 +75,101 @@ class AuthServiceImpl {
       if (res.ok) {
         const data = await res.json();
         if (data.success && data.user) {
-          this.currentUser = data.user;
-          localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(data.user));
+          const mergedUser: User = {
+            ...data.user,
+            hasPurchased: Boolean(this.currentUser?.hasPurchased || data.user.hasPurchased),
+          };
+          this.currentUser = mergedUser;
+          localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(mergedUser));
           this.isInitialized = true;
           this.notify();
           return this.currentUser;
         }
       }
 
-      // If session invalid, clear local user
-      this.signOutLocal();
-      return null;
-    } catch (err) {
+      // Only wipe local state automatically if it was a privileged admin session.
+      // Passwordless customer profiles stay persisted in browser storage.
+      if (this.currentUser?.role === 'admin') {
+        this.signOutLocal();
+        return null;
+      }
+
+      this.isInitialized = true;
+      this.notify();
+      return this.currentUser;
+    } catch {
       this.isInitialized = true;
       this.notify();
       return this.currentUser;
     }
+  }
+
+  /**
+   * Create or update a passwordless guest customer session for direct checkout
+   */
+  public async ensureGuestSession(payload: {
+    name: string;
+    email: string;
+    mobile: string;
+  }): Promise<{ success: boolean; user?: User; message?: string }> {
+    try {
+      const res = await fetch('/api/auth/guest-checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success || !data.user) {
+        return {
+          success: false,
+          message: data.message || 'Could not validate your details for checkout.',
+        };
+      }
+
+      const mergedUser: User = {
+        ...data.user,
+        hasPurchased: Boolean(this.currentUser?.hasPurchased || data.user.hasPurchased),
+      };
+      this.currentUser = mergedUser;
+      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(mergedUser));
+      this.notify();
+      return {
+        success: true,
+        user: mergedUser,
+        message: data.message,
+      };
+    } catch {
+      return {
+        success: false,
+        message: 'Network error preparing checkout. Please try again.',
+      };
+    }
+  }
+
+  /**
+   * Mark browser-stored customer profile as purchased to unlock local dashboard
+   */
+  public markCustomerPurchased(patch?: Partial<User>): void {
+    if (!this.currentUser && !patch) return;
+    const base: User = this.currentUser || {
+      id: patch?.id || `guest_${Date.now()}`,
+      name: patch?.name || 'Customer',
+      email: patch?.email || '',
+      mobile: patch?.mobile || '',
+      role: 'customer',
+      isGuest: true,
+      createdAt: new Date().toISOString(),
+    };
+    const updated: User = {
+      ...base,
+      ...patch,
+      hasPurchased: true,
+    };
+    this.currentUser = updated;
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updated));
+    this.notify();
   }
 
   /**
@@ -134,7 +213,7 @@ class AuthServiceImpl {
   }
 
   /**
-   * Login via backend API with email or username
+   * Login via backend API with email or username (used for admin access)
    */
   public async signIn(
     identifier: string,
@@ -196,7 +275,7 @@ class AuthServiceImpl {
 
       return {
         success: true,
-        message: data.message || 'Password reset successfully. You can now log in with your new password.',
+        message: data.message || 'Password reset successfully.',
       };
     } catch (err) {
       return {
@@ -207,7 +286,7 @@ class AuthServiceImpl {
   }
 
   /**
-   * Update Profile
+   * Update Profile (updates server session when active, and always updates browser storage)
    */
   public async updateProfile(data: Partial<User>): Promise<{ success: boolean; user?: User }> {
     const current = this.currentUser;
@@ -224,7 +303,7 @@ class AuthServiceImpl {
       if (res.ok) {
         const result = await res.json();
         if (result.success && result.user) {
-          this.currentUser = { ...current, ...result.user };
+          this.currentUser = { ...current, ...result.user, hasPurchased: current.hasPurchased };
           localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(this.currentUser));
           this.notify();
           return { success: true, user: this.currentUser || undefined };
@@ -234,7 +313,11 @@ class AuthServiceImpl {
       console.error('Update profile error:', err);
     }
 
-    return { success: false };
+    // Fallback: persist display preferences in browser storage
+    this.currentUser = { ...current, ...data };
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(this.currentUser));
+    this.notify();
+    return { success: true, user: this.currentUser };
   }
 
   private signOutLocal(): void {
@@ -244,7 +327,7 @@ class AuthServiceImpl {
   }
 
   /**
-   * Sign out: Destroy session and clear private state
+   * Sign out / Clear browser profile & session
    */
   public signOut(): void {
     fetch('/api/auth/logout', {

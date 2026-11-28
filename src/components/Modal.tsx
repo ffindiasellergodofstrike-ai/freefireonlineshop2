@@ -62,23 +62,23 @@ export const Modal: React.FC<ModalProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-slate-900/50 transition-opacity"
             aria-hidden="true"
           />
 
           {/* Dialog Container */}
           <motion.div
             ref={modalRef}
-            initial={{ opacity: 0, scale: 0.95, y: 15 }}
+            initial={{ opacity: 0, scale: 0.98, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 15 }}
-            transition={{ duration: 0.2 }}
+            exit={{ opacity: 0, scale: 0.98, y: 8 }}
+            transition={{ duration: 0.16 }}
             role="dialog"
             aria-modal="true"
-            className={`relative w-full ${maxWidthClasses[maxWidth]} bg-white shadow-2xl border border-slate-200 z-10 overflow-hidden my-auto flex flex-col ${
+            className={`relative w-full ${maxWidthClasses[maxWidth]} bg-white shadow-xl border border-slate-200 z-10 overflow-hidden my-auto flex flex-col ${
               mobileFullscreen
-                ? 'h-[100dvh] rounded-none max-h-[100dvh] sm:h-auto sm:rounded-2xl sm:max-h-[calc(100dvh-3rem)]'
-                : 'rounded-2xl max-h-[calc(100dvh-2rem)]'
+                ? 'h-[100dvh] rounded-none max-h-[100dvh] sm:h-auto sm:rounded-xl sm:max-h-[calc(100dvh-3rem)]'
+                : 'rounded-xl max-h-[calc(100dvh-2rem)]'
             }`}
           >
             {/* Header */}

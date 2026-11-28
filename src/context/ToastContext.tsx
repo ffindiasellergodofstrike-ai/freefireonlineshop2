@@ -47,12 +47,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               initial={{ opacity: 0, y: 20, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
-              className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl border shadow-xl backdrop-blur-sm transition-all ${
+              className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl border shadow-lg bg-white text-slate-800 transition-all ${
                 toast.type === 'success'
-                  ? 'bg-white border-slate-200 border-l-4 border-l-emerald-500 text-slate-800'
+                  ? 'border-emerald-200'
                   : toast.type === 'error'
-                  ? 'bg-white border-slate-200 border-l-4 border-l-red-500 text-slate-800'
-                  : 'bg-white border-slate-200 border-l-4 border-l-blue-500 text-slate-800'
+                  ? 'border-red-200'
+                  : 'border-slate-200'
               }`}
             >
               <div className="shrink-0 mt-0.5">

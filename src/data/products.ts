@@ -98,7 +98,7 @@ export const PRODUCTS: Product[] = [
       },
       {
         question: 'How do customers buy my products?',
-        answer: 'You can link each product item to your preferred payment gateway (Stripe, PayPal, Razorpay, UPI, BuyMeACoffee, Gumroad) directly via simple link URLs.'
+        answer: 'You can link each product item to your preferred SabPaisa payment link, UPI payment link, or checkout URL directly via simple link URLs.'
       },
       {
         question: 'Can I host it on my own custom domain?',
@@ -106,7 +106,7 @@ export const PRODUCTS: Product[] = [
       },
       {
         question: 'What happens if I lose my download link?',
-        answer: 'No worries! You can access all your purchased products anytime by logging into your account dashboard on FFDigital. Your digital library is permanently stored in your account.'
+        answer: 'No worries! You can access all your purchased products anytime from your browser-stored customer dashboard on FFDigital as well as via your delivery email.'
       },
       {
         question: 'Do I need to know coding to use this template?',

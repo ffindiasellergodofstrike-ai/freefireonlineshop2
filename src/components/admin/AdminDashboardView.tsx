@@ -12,7 +12,7 @@ interface AdminDashboardViewProps {
 export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ stats, recentOrders, recentAuditLogs, health }) => {
   const chartData = stats?.revenue?.daily || [];
   const firebaseConnected = health?.firebase?.connected === true;
-  const easebuzzConfigured = health?.easebuzz?.status === 'configured';
+  const sabpaisaConfigured = health?.sabpaisa?.status === 'configured';
 
   return (
     <div className="space-y-6">
@@ -24,7 +24,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ stats, r
         </div>
         <div className="flex items-center space-x-4 text-xs font-medium text-slate-500">
           <span className="flex items-center"><ShieldCheck className="w-4 h-4 mr-1" /> Firebase RTDB: {firebaseConnected ? 'Reachable' : 'Unavailable'}</span>
-          <span className="flex items-center"><CheckCircle2 className="w-4 h-4 mr-1" /> Easebuzz: {easebuzzConfigured ? 'Configured' : 'Not configured'} ({health?.easebuzz?.environment || 'unset'})</span>
+          <span className="flex items-center"><CheckCircle2 className="w-4 h-4 mr-1" /> SabPaisa: {sabpaisaConfigured ? 'Configured' : 'Not configured'} ({health?.sabpaisa?.environment || 'unset'})</span>
         </div>
       </div>
 

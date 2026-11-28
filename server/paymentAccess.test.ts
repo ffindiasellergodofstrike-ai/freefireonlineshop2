@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
-import crypto from 'node:crypto';
 import test from 'node:test';
 import { FirebaseRtdb } from './firebaseRtdb';
-import { easebuzzRetrieveHash, findPaidPurchase, isPaidOrderForProduct, matchesVerifiedEasebuzzPayment } from './paymentAccess';
+import {
+  findPaidPurchase,
+  isPaidOrderForProduct,
+  matchesSabpaisaPaymentIdentity,
+  matchesVerifiedSabpaisaPayment,
+} from './paymentAccess';
 
 const paidOrder = {
   id: 'order-1', orderNumber: 'order-1', userId: 'buyer-1', total: 550,
-  status: 'PAID', paymentStatus: 'PAID', paymentProvider: 'Easebuzz',
-  transactionId: 'ebz-1', easebuzzTxnId: 'order-1',
+  status: 'PAID', paymentStatus: 'PAID', paymentProvider: 'SabPaisa',
+  transactionId: 'sp-txn-1', sabpaisaClientTxnId: 'order-1',
   deliveryStatus: 'DELIVERED', downloadStatus: 'AVAILABLE',
   items: [{ productId: 'linknest-pro' }],
 };
@@ -52,14 +56,21 @@ test('download tokens stay bound to their buyer, purchase and order', async (con
   assert.equal(isPaidOrderForProduct({ ...paidOrder, userId: 'buyer-2' }, 'buyer-1', 'linknest-pro'), false);
 });
 
-test('Easebuzz retrieval uses merchant key, txnid and salt and verifies transaction identity and amount', () => {
-  const expectedHash = crypto.createHash('sha512').update('merchant|order-1|private-salt').digest('hex');
-  assert.equal(easebuzzRetrieveHash('merchant', 'order-1', 'private-salt'), expectedHash);
-  const providerPayment = { status: 'success', txnid: 'order-1', amount: '550.00', easepayid: 'ebz-1' };
-  assert.equal(matchesVerifiedEasebuzzPayment(providerPayment, paidOrder, 'merchant'), true);
-  assert.equal(matchesVerifiedEasebuzzPayment({ ...providerPayment, status: 'failed' }, paidOrder, 'merchant'), false);
-  assert.equal(matchesVerifiedEasebuzzPayment({ ...providerPayment, txnid: 'other-order' }, paidOrder, 'merchant'), false);
-  assert.equal(matchesVerifiedEasebuzzPayment({ ...providerPayment, amount: '5.50' }, paidOrder, 'merchant'), false);
-  assert.equal(matchesVerifiedEasebuzzPayment({ ...providerPayment, amount: undefined }, paidOrder, 'merchant'), false);
-  assert.equal(matchesVerifiedEasebuzzPayment({ ...providerPayment, key: 'another-merchant' }, paidOrder, 'merchant'), false);
+test('SabPaisa verification checks clientCode, clientTxnId, statusCode and exact amount', () => {
+  const providerPayment = {
+    status: 'SUCCESS',
+    statusCode: '0000',
+    clientCode: 'SPDEMO1',
+    clientTxnId: 'order-1',
+    amount: '550.00',
+    paidAmount: '550.00',
+    sabpaisaTxnId: 'sp-txn-1',
+  };
+  assert.equal(matchesSabpaisaPaymentIdentity(providerPayment, paidOrder, 'SPDEMO1'), true);
+  assert.equal(matchesVerifiedSabpaisaPayment(providerPayment, paidOrder, 'SPDEMO1'), true);
+  assert.equal(matchesVerifiedSabpaisaPayment({ ...providerPayment, status: 'FAILED', statusCode: '0300' }, paidOrder, 'SPDEMO1'), false);
+  assert.equal(matchesVerifiedSabpaisaPayment({ ...providerPayment, clientTxnId: 'other-order' }, paidOrder, 'SPDEMO1'), false);
+  assert.equal(matchesVerifiedSabpaisaPayment({ ...providerPayment, paidAmount: '5.50', amount: '5.50' }, paidOrder, 'SPDEMO1'), false);
+  assert.equal(matchesVerifiedSabpaisaPayment({ ...providerPayment, paidAmount: undefined, amount: undefined }, paidOrder, 'SPDEMO1'), false);
+  assert.equal(matchesVerifiedSabpaisaPayment({ ...providerPayment, clientCode: 'OTHER' }, paidOrder, 'SPDEMO1'), false);
 });

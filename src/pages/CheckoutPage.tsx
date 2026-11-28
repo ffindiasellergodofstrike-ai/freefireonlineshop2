@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   XCircle,
   Download,
-  Sparkles,
   ChevronRight,
   PackageCheck,
   RefreshCw,
@@ -19,48 +18,27 @@ import { OrderService } from '../services/OrderService';
 import { PaymentService } from '../services/PaymentService';
 import { isVerifiedPaidOrder, verifyReturnedPayment } from '../services/PaymentVerification';
 import { Order } from '../types';
-
-import { AuthService } from '../services/AuthService';
-
-declare global {
-  interface Window {
-    EasebuzzCheckout: any;
-  }
-}
-
-const EASEBUZZ_CHECKOUT_SCRIPT = 'https://ebz-static.s3.ap-south-1.amazonaws.com/easecheckout/v2.0.0/easebuzz-checkout-v2.min.js';
-let easebuzzScriptPromise: Promise<void> | null = null;
-
-const loadEasebuzzCheckout = (): Promise<void> => {
-  if (window.EasebuzzCheckout) return Promise.resolve();
-  if (!easebuzzScriptPromise) {
-    easebuzzScriptPromise = new Promise<void>((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = EASEBUZZ_CHECKOUT_SCRIPT;
-      script.async = true;
-      script.onload = () => window.EasebuzzCheckout
-        ? resolve()
-        : reject(new Error('Easebuzz checkout did not load. Please try again.'));
-      script.onerror = () => reject(new Error('Easebuzz checkout could not load. Please check your connection and try again.'));
-      document.body.appendChild(script);
-    }).catch((error) => {
-      document.querySelector(`script[src="${EASEBUZZ_CHECKOUT_SCRIPT}"]`)?.remove();
-      easebuzzScriptPromise = null;
-      throw error;
-    });
-  }
-  return easebuzzScriptPromise;
-};
+import { EmptyState } from '../components/EmptyState';
 
 export const CheckoutPage: React.FC = () => {
-  const { cartItems, cartSummary, appliedCoupon, clearCart, currentUser, navigate, searchParams } = useApp();
+  const {
+    cartItems,
+    cartSummary,
+    appliedCoupon,
+    clearCart,
+    currentUser,
+    ensureGuestSession,
+    markCustomerPurchased,
+    navigate,
+    searchParams,
+  } = useApp();
   const { showToast } = useToast();
 
   // Form State
   const [customerName, setCustomerName] = useState(currentUser?.name || '');
   const [customerEmail, setCustomerEmail] = useState(currentUser?.email || '');
   const [customerPhone, setCustomerPhone] = useState(currentUser?.mobile || '');
-  const [paymentMethod] = useState<'easebuzz'>('easebuzz');
+  const [paymentMethod] = useState<'sabpaisa'>('sabpaisa');
   const [agreeTerms, setAgreeTerms] = useState(false);
 
   // Processing & Completed State
@@ -70,12 +48,7 @@ export const CheckoutPage: React.FC = () => {
   const [paymentView, setPaymentView] = useState<'checking' | 'pending' | 'failed'>(() =>
     searchParams.status === 'failed' ? 'failed' : searchParams.status === 'pending' ? 'pending' : 'checking');
 
-  // Load Easebuzz Script
-  useEffect(() => {
-    void loadEasebuzzCheckout().catch(() => undefined);
-  }, []);
-
-  // Handle Redirect Back from Easebuzz
+  // Handle Redirect Back from SabPaisa
   useEffect(() => {
     let isCancelled = false;
     const status = searchParams.status;
@@ -94,7 +67,7 @@ export const CheckoutPage: React.FC = () => {
           const outcome = await verifyReturnedPayment(
             () => OrderService.fetchOrderById(orderId),
             async () => {
-              const response = await fetch(`/api/payments/easebuzz/reconcile/${encodeURIComponent(orderId)}`, {
+              const response = await fetch(`/api/payments/sabpaisa/reconcile/${encodeURIComponent(orderId)}`, {
                 method: 'POST',
                 credentials: 'include',
                 cache: 'no-store',
@@ -106,16 +79,23 @@ export const CheckoutPage: React.FC = () => {
           if (isCancelled) return;
           if (outcome.kind === 'auth_required') {
             setPaymentView(status === 'failed' ? 'failed' : 'pending');
-            setVerificationError('Your session expired. Please sign in and check the order in your account.');
+            setVerificationError('We could not verify this browser session automatically. Please check your email inbox for your invoice and download links, or refresh your dashboard.');
             return;
           }
           if (outcome.kind === 'paid') {
+            OrderService.saveOrderLocally(outcome.order);
+            markCustomerPurchased({
+              id: outcome.order.userId,
+              name: outcome.order.customer?.fullName || outcome.order.customerName,
+              email: outcome.order.customer?.email || outcome.order.customerEmail,
+              mobile: outcome.order.customer?.phone,
+            });
             setCompletedOrder(outcome.order);
             clearCart();
             try {
               confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
             } catch {}
-            showToast('success', 'Payment Successful', 'Your payment is confirmed.');
+            showToast('success', 'Payment Successful', 'Your payment is confirmed and products have been delivered.');
             return;
           }
           if (outcome.kind === 'failed') {
@@ -141,7 +121,7 @@ export const CheckoutPage: React.FC = () => {
           if (canRetry(attempt)) {
             retryTimer = window.setTimeout(() => { void poll(attempt + 1); }, 2000);
           } else {
-            setVerificationError('We could not get the latest result yet. Your order will update automatically when Easebuzz confirms it.');
+            setVerificationError('We could not get the latest result yet. Your order will update automatically when SabPaisa confirms it.');
           }
         }
       };
@@ -164,7 +144,10 @@ export const CheckoutPage: React.FC = () => {
         return;
       }
       void OrderService.fetchOrderById(completedOrder.id).then((latest) => {
-        if (latest?.paymentStatus === 'PAID') setCompletedOrder(latest);
+        if (latest?.paymentStatus === 'PAID') {
+          OrderService.saveOrderLocally(latest);
+          setCompletedOrder(latest);
+        }
       }).catch(() => undefined);
     }, 3000);
     return () => window.clearInterval(timer);
@@ -190,67 +173,77 @@ export const CheckoutPage: React.FC = () => {
       return;
     }
 
+    const cleanName = customerName.trim();
+    const cleanEmail = customerEmail.trim().toLowerCase();
+    const sanitizedPhone = (customerPhone || '').replace(/\D/g, '').slice(-10);
+
+    if (cleanName.length < 2) {
+      showToast('error', 'Name Required', 'Please enter your full name (at least 2 characters).');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      showToast('error', 'Valid Email Required', 'Please enter a valid email address for product delivery.');
+      return;
+    }
+    if (!/^[6-9][0-9]{9}$/.test(sanitizedPhone)) {
+      showToast('error', 'Valid Mobile Required', 'Please enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+
     setIsProcessing(true);
 
     try {
-      // A slow checkout script must not leave a newly created order stuck at
-      // the gateway initiation step.
-      await loadEasebuzzCheckout();
-      const sanitizedPhone = (customerPhone || '').replace(/\D/g, '').slice(-10);
+      // 0. Create/refresh passwordless browser-backed customer session
+      const guestSession = await ensureGuestSession({
+        name: cleanName,
+        email: cleanEmail,
+        mobile: sanitizedPhone,
+      });
+      if (!guestSession.success) {
+        throw new Error(guestSession.message || 'Could not verify your checkout details.');
+      }
+
       // 1. Create a pending order via backend API
       const pendingOrder = await OrderService.createPendingOrderAsync(
         cartItems,
         {
-          fullName: customerName,
-          email: customerEmail,
+          fullName: cleanName,
+          email: cleanEmail,
           country: 'India',
           phone: sanitizedPhone,
         } as any,
         cartSummary.discount,
         appliedCoupon?.code,
-        'Easebuzz UPI/Cards/Netbanking'
+        'SabPaisa UPI/Cards/Netbanking'
       );
 
-      // 2. Initiate Easebuzz Payment via backend
-      const initResult = await PaymentService.initiateEasebuzzPayment(pendingOrder.id, agreeTerms);
+      // 2. Initiate SabPaisa Payment via backend
+      const initResult = await PaymentService.initiateSabpaisaPayment(pendingOrder.id, agreeTerms);
 
-      if (initResult.success && initResult.accessKey && initResult.merchantKey) {
-        // 3. Open Easebuzz Checkout Modal
-        const easebuzzCheckout = new window.EasebuzzCheckout(
-          initResult.merchantKey,
-          initResult.environment || 'test'
-        );
+      if (initResult.success && initResult.gatewayUrl && initResult.clientCode && initResult.encData) {
+        // 3. Submit encrypted POST form to SabPaisa hosted checkout
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = initResult.gatewayUrl;
+        form.style.display = 'none';
 
-        const options = {
-          access_key: initResult.accessKey,
-          onResponse: async (response: any) => {
-            const failed = ['failure', 'failed', 'usercancelled', 'cancelled']
-              .includes(String(response?.status || '').toLowerCase());
-            let status = failed ? 'failed' : 'pending';
-            // Easebuzz's popup may include the signed response fields. Let the
-            // server verify and save them immediately when they are present.
-            if (response?.hash && response?.txnid) {
-              try {
-                const result = await fetch('/api/payments/easebuzz/popup-response', {
-                  method: 'POST', credentials: 'include',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify(response), signal: AbortSignal.timeout(8000),
-                });
-                const verified = await result.json();
-                if (result.ok && verified.status === 'PAID') status = 'success';
-                else if (result.ok && verified.status === 'FAILED') status = 'failed';
-              } catch {
-                // The return page will automatically check Easebuzz by txnid.
-              }
-            }
-            window.location.href = `/checkout?status=${status}&orderId=${encodeURIComponent(pendingOrder.id)}`;
-          },
-        };
+        const clientCodeInput = document.createElement('input');
+        clientCodeInput.type = 'hidden';
+        clientCodeInput.name = 'clientCode';
+        clientCodeInput.value = initResult.clientCode;
 
-        easebuzzCheckout.initiatePayment(options);
+        const encDataInput = document.createElement('input');
+        encDataInput.type = 'hidden';
+        encDataInput.name = 'encData';
+        encDataInput.value = initResult.encData;
+
+        form.appendChild(clientCodeInput);
+        form.appendChild(encDataInput);
+        document.body.appendChild(form);
+        form.submit();
       } else {
         setIsProcessing(false);
-        showToast('error', 'Initiation Failed', initResult.message || 'Could not initiate Easebuzz gateway.');
+        showToast('error', 'Initiation Failed', initResult.message || 'Could not initiate SabPaisa gateway.');
       }
     } catch (err: any) {
       setIsProcessing(false);
@@ -284,16 +277,16 @@ export const CheckoutPage: React.FC = () => {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
       {/* Success Header */}
-      <div className="bg-white rounded-3xl border border-emerald-200 shadow-xl p-6 sm:p-10 text-center space-y-5">
-        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-inner border-4 border-white">
-          <CheckCircle2 className="w-10 h-10 sm:w-12 sm:h-12" />
+      <div className="bg-white rounded-xl border border-emerald-200 shadow-sm p-6 sm:p-10 text-center space-y-5">
+        <div className="w-16 h-16 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto">
+          <CheckCircle2 className="w-9 h-9" />
         </div>
 
         <div className="space-y-2">
-          <span className="text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-emerald-600">
+          <span className="text-xs font-semibold uppercase tracking-widest text-emerald-600">
             Payment Successful
           </span>
-          <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight leading-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight leading-tight">
             {deliveryReady ? 'Thank You For Your Purchase!' : 'Payment Confirmed'}
           </h1>
           <p className="text-slate-600 text-xs sm:text-base max-w-lg mx-auto leading-relaxed">
@@ -310,46 +303,46 @@ export const CheckoutPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 px-4 py-3 sm:py-4 bg-slate-50 rounded-2xl border border-slate-200 text-[10px] sm:text-xs font-mono font-bold text-slate-700">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 px-4 py-3 sm:py-3.5 bg-slate-50 rounded-lg border border-slate-200 text-xs font-mono font-semibold text-slate-700">
           <span className="break-all">Reference: <strong className="text-slate-900">{completedOrder.orderNumber}</strong></span>
           <span className="hidden sm:inline text-slate-300">•</span>
-          <span className="truncate">Paid: <strong className="text-emerald-600">₹{completedOrder.total.toFixed(2)}</strong></span>
+          <span className="truncate tabular-nums">Paid: <strong className="text-emerald-700">₹{completedOrder.total.toFixed(2)}</strong></span>
         </div>
       </div>
 
       {!deliveryReady && (
-        <div className="bg-blue-50 border border-blue-200 rounded-2xl p-5 sm:p-6 text-sm text-blue-900 leading-relaxed">
+        <div className="bg-blue-50 border border-blue-200 rounded-xl p-5 sm:p-6 text-sm text-blue-900 leading-relaxed">
           Payment is confirmed. Your files and email are being prepared. Check My Account in a moment for your downloads and invoice.
         </div>
       )}
 
       {/* Digital Downloads Card */}
       {deliveryReady && (
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden">
-        <div className="p-5 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100">
           <div className="flex items-center gap-3 min-w-0">
-            <PackageCheck className="w-6 h-6 text-blue-600 shrink-0" />
-            <h2 className="text-lg sm:text-xl font-black text-slate-900 truncate">Your Vault Access</h2>
+            <PackageCheck className="w-5 h-5 text-blue-600 shrink-0" />
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 truncate">Your Vault Access</h2>
           </div>
-          <span className="text-[10px] font-black text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-100 uppercase tracking-widest self-start sm:self-center">
+          <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded border border-emerald-200 uppercase tracking-wider self-start sm:self-center">
             Instant Access
           </span>
         </div>
 
-        <div className="p-5 sm:p-8 space-y-6">
+        <div className="p-5 sm:p-7 space-y-5">
           <div className="space-y-4">
             {completedOrder.items.map((item, idx) => (
               <div
                 key={idx}
-                className="p-5 sm:p-6 rounded-2xl bg-slate-50/80 border border-slate-200 space-y-5 transition-all hover:border-slate-300"
+                className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-4 transition-colors hover:border-slate-300"
               >
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 sm:flex sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-blue-600">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-600">
                       {item.product?.categoryLabel || item.category || 'Digital Product'}
                     </span>
-                    <h3 className="text-base sm:text-lg font-black text-slate-900 mt-1 break-words">{item.product?.title || item.productTitle}</h3>
-                    <p className="text-[10px] sm:text-xs text-slate-500 mt-1 truncate">
+                    <h3 className="text-base sm:text-lg font-bold text-slate-900 mt-1 break-words">{item.product?.title || item.productTitle}</h3>
+                    <p className="text-xs text-slate-500 mt-1 truncate">
                       Archive: {item.product?.slug || item.productSlug || item.productId}-v{item.product?.version || item.version || '1.0'}.zip ({item.product?.fileSize || item.fileSize || 'Size varies'})
                     </p>
                   </div>
@@ -357,9 +350,9 @@ export const CheckoutPage: React.FC = () => {
                   <button
                     id={`download-archive-btn-${idx}`}
                     onClick={() => handleSecureDownload(item.productId || item.product?.id, `${item.product?.slug || item.productSlug || item.productId}-v${item.product?.version || item.version || '1.0'}.zip`)}
-                    className="p-2 sm:px-6 sm:py-3 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-xl text-xs transition-all shadow-lg shadow-blue-500/20 active:scale-95 flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] sm:min-w-0 shrink-0"
+                    className="p-2 sm:px-5 sm:py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-xs transition-colors flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] sm:min-w-0 shrink-0 cursor-pointer"
                   >
-                    <Download className="w-5 h-5 sm:w-4 sm:h-4 shrink-0" />
+                    <Download className="w-4 h-4 shrink-0" />
                     <span className="hidden sm:inline">Download Package</span>
                   </button>
                 </div>
@@ -367,18 +360,18 @@ export const CheckoutPage: React.FC = () => {
             ))}
           </div>
 
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-100">
+          <div className="pt-5 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-100">
             <button
               onClick={() => navigate('/account')}
-              className="w-full sm:w-auto text-xs sm:text-sm font-black text-blue-600 hover:text-blue-700 flex items-center justify-center gap-1.5 py-2 group min-h-[44px]"
+              className="w-full sm:w-auto text-xs sm:text-sm font-semibold text-blue-600 hover:text-blue-700 flex items-center justify-center gap-1.5 py-2 group min-h-[44px] cursor-pointer"
             >
               <span className="truncate">View All Orders in Dashboard</span>
-              <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1 shrink-0" />
+              <ChevronRight className="w-4 h-4 shrink-0" />
             </button>
 
             <button
               onClick={() => navigate('/products')}
-              className="w-full sm:w-auto px-8 py-3 bg-slate-900 hover:bg-black text-white font-black rounded-xl text-xs sm:text-sm transition-all shadow-xl active:scale-95 min-h-[44px]"
+              className="w-full sm:w-auto px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-lg text-xs sm:text-sm transition-colors min-h-[44px] cursor-pointer"
             >
               Continue Browsing Store
             </button>
@@ -407,16 +400,16 @@ export const CheckoutPage: React.FC = () => {
           </h1>
           <p className="text-slate-600 max-w-lg mx-auto text-sm leading-relaxed">
             {failed
-              ? 'The gateway reported an unsuccessful payment. No download access was granted. If you were charged, your saved order will update when Easebuzz confirms the final result.'
+              ? 'The gateway reported an unsuccessful payment. No download access was granted. If you were charged, your saved order will update when SabPaisa confirms the final result.'
               : checking
                 ? 'Loading the latest result for your order.'
                 : 'The bank has not confirmed this payment yet. This page updates automatically when a confirmed result arrives.'}
           </p>
         </div>
-        {verificationError && <p className={`max-w-md mx-auto p-4 rounded-2xl text-sm break-words ${failed ? 'bg-red-50 text-red-800 border border-red-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}`}>{verificationError}</p>}
+        {verificationError && <p className={`max-w-md mx-auto p-4 rounded-xl text-sm break-words ${failed ? 'bg-red-50 text-red-800 border border-red-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}`}>{verificationError}</p>}
         <div className="flex justify-center max-w-md mx-auto">
           <button onClick={() => navigate('/account')}
-            className="px-5 py-3 bg-white border border-slate-200 text-slate-800 font-bold rounded-xl min-h-[44px]">
+            className="px-5 py-3 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 font-semibold rounded-lg min-h-[44px] cursor-pointer">
             View My Orders
           </button>
         </div>
@@ -425,39 +418,17 @@ export const CheckoutPage: React.FC = () => {
     );
   }
 
-  // AUTH REQUIREMENT GUARD
-  if (!currentUser) {
+  // EMPTY CART GUARD (Direct Checkout Visits)
+  if (cartItems.length === 0) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-8">
-        <div className="w-20 h-20 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto shadow-inner border border-blue-100">
-          <Lock className="w-10 h-10" />
-        </div>
-        <div className="space-y-3">
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Login Required</h1>
-          <p className="text-slate-600 max-w-sm mx-auto text-sm leading-relaxed">
-            Please sign in to your FFDigital account or create a new one to place orders, manage billing, and access instant downloads.
-          </p>
-        </div>
-
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
-          <button
-            onClick={() => navigate('/login', undefined, { redirect: 'checkout' })}
-            className="w-full sm:w-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-extrabold rounded-xl text-sm transition-all shadow-lg shadow-blue-500/20 active:scale-95 min-h-[44px]"
-          >
-            Sign In Now
-          </button>
-          <button
-            onClick={() => navigate('/register', undefined, { redirect: 'checkout' })}
-            className="w-full sm:w-auto px-8 py-3 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-extrabold rounded-xl text-sm transition-all active:scale-95 min-h-[44px]"
-          >
-            Create Account
-          </button>
-        </div>
-
-        <div className="p-4 bg-slate-50 border border-slate-200/80 rounded-2xl text-[11px] text-slate-500 flex items-start gap-2.5 text-left max-w-md mx-auto">
-          <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-          <span>You can still add items to your cart without signing in, but a registered customer account is required to generate transactional secure download vaults and invoices.</span>
-        </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <EmptyState
+          type="cart"
+          title="Your checkout bag is empty"
+          description="Select any digital product and click Buy Now to enter your name, email, and mobile number for instant purchase."
+          actionText="Browse Digital Catalog"
+          actionPath="/products"
+        />
       </div>
     );
   }
@@ -470,47 +441,48 @@ export const CheckoutPage: React.FC = () => {
         <div className="lg:col-span-7 space-y-6">
           <form onSubmit={handleProcessCheckout} className="space-y-6">
             {/* 1. Customer Digital Delivery Info */}
-            <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 space-y-4">
-              <h3 className="text-base font-bold text-slate-900 pb-3 border-b border-slate-100 flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-700 text-xs font-bold flex items-center justify-center">
+            <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
+              <h3 className="text-base font-bold text-slate-900 pb-3 border-b border-slate-100 flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-full bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center tabular-nums">
                   1
                 </span>
-                <span>Customer & Digital Delivery Info</span>
+                <span>Customer &amp; Digital Delivery Info</span>
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Full Name</label>
                   <input
                     type="text"
                     required
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="e.g. Alex Henderson"
-                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Account Email <span className="text-slate-400 font-normal">(for file delivery)</span>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Email Address <span className="text-slate-400 font-normal">(for product delivery)</span>
                   </label>
                   <input
+                    id="checkout-email"
                     type="email"
                     required
                     value={customerEmail}
-                    readOnly
-                    placeholder="alex@company.com"
-                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    onChange={(e) => setCustomerEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Indian Mobile Number</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Indian Mobile Number</label>
                   <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-bold">+91</span>
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-semibold">+91</span>
                     <input
                       type="tel"
                       required
@@ -518,22 +490,22 @@ export const CheckoutPage: React.FC = () => {
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                       placeholder="9998887776"
-                      className="w-full pl-12 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full pl-12 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white tabular-nums"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Billing Country</label>
-                  <div className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-700">India</div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Billing Country</label>
+                  <div className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg font-medium text-slate-700">India</div>
                 </div>
               </div>
             </div>
 
             {/* 2. Payment Method Selector */}
-            <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 space-y-4">
-              <h3 className="text-base font-bold text-slate-900 pb-3 border-b border-slate-100 flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-700 text-xs font-bold flex items-center justify-center">
+            <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
+              <h3 className="text-base font-bold text-slate-900 pb-3 border-b border-slate-100 flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-full bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center tabular-nums">
                   2
                 </span>
                 <span>Payment Method</span>
@@ -541,18 +513,18 @@ export const CheckoutPage: React.FC = () => {
 
               <div className="space-y-3">
                 <div
-                  className="p-4 rounded-2xl border border-blue-600 bg-blue-50/50 text-blue-900 shadow-xs flex items-center justify-between"
+                  className="p-4 rounded-xl border border-blue-600 bg-blue-50/40 text-slate-900 flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <div className="w-10 h-10 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
                       <CreditCard className="w-5 h-5" />
                     </div>
                     <div>
-                      <span className="text-sm font-bold text-slate-900 block">UPI / Cards / Netbanking (Easebuzz)</span>
-                      <span className="text-xs text-slate-500 font-medium">Instant Authorization & Direct Digital Access</span>
+                      <span className="text-sm font-semibold text-slate-900 block">UPI / Cards / Netbanking (SabPaisa)</span>
+                      <span className="text-xs text-slate-500">Instant Authorization &amp; Direct Digital Access</span>
                     </div>
                   </div>
-                  <span className="text-xs font-bold text-blue-700 bg-blue-100/80 px-2.5 py-1 rounded-lg">Selected</span>
+                  <span className="text-xs font-semibold text-blue-700 bg-blue-100 px-2.5 py-1 rounded shrink-0">Selected</span>
                 </div>
               </div>
 
@@ -570,15 +542,15 @@ export const CheckoutPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigate('/terms')}
-                    className="text-blue-600 font-bold hover:underline inline-block align-baseline"
+                    className="text-blue-600 font-semibold hover:underline inline-block align-baseline"
                   >
-                    Terms & Conditions
+                    Terms &amp; Conditions
                   </button>
                   ,{' '}
                   <button
                     type="button"
                     onClick={() => navigate('/refund')}
-                    className="text-blue-600 font-bold hover:underline inline-block align-baseline"
+                    className="text-blue-600 font-semibold hover:underline inline-block align-baseline"
                   >
                     Refund Policy
                   </button>
@@ -586,7 +558,7 @@ export const CheckoutPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigate('/policies/delivery')}
-                    className="text-blue-600 font-bold hover:underline inline-block align-baseline"
+                    className="text-blue-600 font-semibold hover:underline inline-block align-baseline"
                   >
                     Digital Delivery Policy
                   </button>
@@ -600,7 +572,7 @@ export const CheckoutPage: React.FC = () => {
               id="submit-order-btn"
               type="submit"
               disabled={isProcessing}
-              className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-extrabold rounded-2xl text-base transition-all shadow-lg hover:shadow-emerald-500/25 flex items-center justify-center gap-2 active:scale-98"
+              className="w-full min-h-[48px] py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold rounded-lg text-sm sm:text-base transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               {isProcessing ? (
                 <>
@@ -610,7 +582,7 @@ export const CheckoutPage: React.FC = () => {
               ) : (
                 <>
                   <Lock className="w-4 h-4" />
-                  <span>Complete Order & Get Instant Access (₹{cartSummary.total.toFixed(2)})</span>
+                  <span className="tabular-nums">Complete Order &amp; Get Instant Access (₹{cartSummary.total.toFixed(2)})</span>
                 </>
               )}
             </button>
@@ -619,8 +591,8 @@ export const CheckoutPage: React.FC = () => {
 
         {/* Order Review Sidebar (5 cols) */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-md p-6 space-y-4 sticky top-24">
-            <h3 className="text-base font-bold text-slate-900 pb-3 border-b border-slate-100">
+          <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-4 sticky top-24">
+            <h3 className="text-base font-bold text-slate-900 pb-3 border-b border-slate-100 tabular-nums">
               Order Review ({cartItems.length} Items)
             </h3>
 
@@ -628,12 +600,12 @@ export const CheckoutPage: React.FC = () => {
               {cartItems.map((item) => (
                 <div key={item.product.id} className="pt-2 flex justify-between gap-4 text-xs min-w-0">
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold text-slate-900 line-clamp-2 break-words leading-tight">{item.product.title}</p>
-                    <p className="text-slate-500 mt-0.5">
+                    <p className="font-semibold text-slate-900 line-clamp-2 break-words leading-tight">{item.product.title}</p>
+                    <p className="text-slate-500 mt-0.5 tabular-nums">
                       Qty: {item.quantity}
                     </p>
                   </div>
-                  <span className="font-mono font-bold text-slate-800 shrink-0">
+                  <span className="font-mono font-semibold text-slate-900 shrink-0 tabular-nums">
                     ₹{(item.price * item.quantity).toFixed(2)}
                   </span>
                 </div>
@@ -643,31 +615,31 @@ export const CheckoutPage: React.FC = () => {
             <div className="pt-3 border-t border-slate-100 space-y-2 text-xs">
               <div className="flex justify-between text-slate-600">
                 <span>Subtotal:</span>
-                <span className="font-mono">₹{cartSummary.subtotal.toFixed(2)}</span>
+                <span className="font-mono tabular-nums">₹{cartSummary.subtotal.toFixed(2)}</span>
               </div>
               {cartSummary.discount > 0 && (
-                <div className="flex justify-between text-emerald-600 font-semibold">
+                <div className="flex justify-between text-emerald-700 font-semibold">
                   <span>Discount ({appliedCoupon?.code}):</span>
-                  <span className="font-mono">-₹{cartSummary.discount.toFixed(2)}</span>
+                  <span className="font-mono tabular-nums">-₹{cartSummary.discount.toFixed(2)}</span>
                 </div>
               )}
               <div className="flex justify-between text-slate-600">
                 <span>Delivery:</span>
-                <span className="text-emerald-600 font-semibold">Instant Digital Delivery</span>
+                <span className="text-emerald-700 font-semibold">Instant Digital Delivery</span>
               </div>
               <div className="pt-2 border-t border-slate-100 flex justify-between items-baseline">
                 <span className="text-sm font-bold text-slate-900">Total Price:</span>
-                <span className="text-xl font-extrabold text-emerald-600 font-mono">
+                <span className="text-xl font-bold text-slate-900 font-mono tabular-nums">
                   ₹{cartSummary.total.toFixed(2)}
                 </span>
               </div>
             </div>
 
-            <div className="p-3.5 bg-blue-50/80 border border-blue-100 rounded-2xl text-[11px] text-blue-900 flex items-start gap-2.5">
+            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 flex items-start gap-2.5">
               <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
-                <span className="font-bold block">FFDigital Verified Delivery Guarantee</span>
-                <p className="text-blue-700/90 leading-relaxed">
+                <span className="font-semibold text-slate-900 block">FFDigital Verified Delivery Guarantee</span>
+                <p className="text-slate-600 leading-relaxed">
                   Direct digital download delivery via email and dashboard. Protected by 24-48 hr resolution policy for download issues or payment disputes.
                 </p>
               </div>

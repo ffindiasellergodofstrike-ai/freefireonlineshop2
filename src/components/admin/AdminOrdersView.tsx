@@ -133,7 +133,7 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({ orders, onRefr
               <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl space-y-2">
                 <p className="font-semibold text-slate-900 dark:text-white">Customer Information</p>
                 <p className="text-slate-600 dark:text-slate-300">Email: {selectedOrder.customerEmail || selectedOrder.customer?.email}</p>
-                <p className="text-slate-600 dark:text-slate-300">Payment ID: {selectedOrder.easebuzzPaymentId || selectedOrder.paymentId || 'N/A'}</p>
+                <p className="text-slate-600 dark:text-slate-300">Payment ID: {selectedOrder.sabpaisaTxnId || selectedOrder.paymentId || selectedOrder.transactionId || 'N/A'}</p>
                 <p className="text-slate-600 dark:text-slate-300">Total: <strong className="text-slate-900 dark:text-white">₹{selectedOrder.total}</strong></p>
               </div>
 
@@ -154,7 +154,7 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({ orders, onRefr
                   onClick={() => handleVerifyPayment(selectedOrder.id)}
                   className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition"
                 >
-                  Verify with Easebuzz
+                  Verify with SabPaisa
                 </button>
                 <button
                   onClick={() => handleRevokeAccess(selectedOrder.id)}

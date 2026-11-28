@@ -96,10 +96,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           }}
           placeholder={placeholder}
           autoFocus={autoFocus}
-          className={`w-full rounded-xl transition-all font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 ${
+          className={`w-full rounded-lg transition-colors font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 ${
             isHero
-              ? 'pl-10 sm:pl-11 pr-20 sm:pr-24 py-3 sm:py-4 text-xs sm:text-base bg-white border-2 border-slate-200 focus:border-blue-500 shadow-lg'
-              : 'pl-9 sm:pl-10 pr-14 sm:pr-16 py-2 text-xs sm:text-sm bg-slate-100/90 hover:bg-slate-100 border border-slate-200/80 focus:bg-white focus:border-blue-500 shadow-sm'
+              ? 'pl-10 sm:pl-11 pr-20 sm:pr-24 py-3 sm:py-3.5 text-sm sm:text-base bg-white border border-slate-300 focus:border-blue-600 shadow-sm'
+              : 'pl-9 sm:pl-10 pr-14 sm:pr-16 py-2 text-xs sm:text-sm bg-slate-50 hover:bg-white border border-slate-200 focus:bg-white focus:border-blue-600'
           }`}
         />
 
@@ -136,8 +136,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
       {/* Autocomplete Dropdown */}
       {isOpen && suggestions.length > 0 && (
-        <div className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
-          <div className="p-2 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between text-xs text-slate-500 px-3">
+        <div className="absolute left-0 right-0 top-full mt-2 bg-white rounded-xl border border-slate-200 shadow-lg overflow-hidden z-50">
+          <div className="p-2 border-b border-slate-100 bg-slate-50 flex items-center justify-between text-xs text-slate-500 px-3">
             <span>Matching Products ({suggestions.length})</span>
             <button
               onClick={() => handleSearchSubmit()}
@@ -154,7 +154,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 <div
                   key={item.id}
                   onClick={() => handleSelectProduct(item.slug)}
-                  className="p-3 hover:bg-blue-50/60 cursor-pointer transition-colors flex items-center justify-between gap-3 group"
+                  className="p-3 hover:bg-slate-50 cursor-pointer transition-colors flex items-center justify-between gap-3 group"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-9 h-9 rounded-lg bg-slate-900 text-blue-400 flex items-center justify-center shrink-0">
@@ -167,12 +167,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                       <div className="flex items-center gap-2 text-[11px] text-slate-500">
                         <span className="capitalize">{item.categoryLabel}</span>
                         <span>•</span>
-                        <span>v{item.version || '1.0'}</span>
+                        <span className="tabular-nums">v{item.version || '1.0'}</span>
                       </div>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <span className="text-xs font-bold text-emerald-600">${item.price.toFixed(2)}</span>
+                    <span className="text-xs font-bold text-slate-900 tabular-nums">${item.price.toFixed(2)}</span>
                   </div>
                 </div>
               );

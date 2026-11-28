@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck, Clock, FileText } from 'lucide-react';
+import { Clock, FileText } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { policyData } from '../../data/policyData';
 
@@ -20,7 +20,7 @@ export const PolicyDetailsPage: React.FC<PolicyDetailsPageProps> = ({ slug }) =>
         </p>
         <button
           onClick={() => navigate('/policies')}
-          className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition-colors shadow-md"
+          className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-xs sm:text-sm transition-colors min-h-[44px] cursor-pointer"
         >
           Return to Legal Center
         </button>
@@ -31,32 +31,31 @@ export const PolicyDetailsPage: React.FC<PolicyDetailsPageProps> = ({ slug }) =>
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Main Page Title Header */}
-      <div className="mt-4 mb-8 pb-6 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Official FFDigital Compliance Policy</span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight leading-tight">{policy.title}</h1>
+      <div className="mt-2 mb-8 pb-6 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-2.5">
+          <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+            Official FFDigital Compliance Policy
+          </p>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">{policy.title}</h1>
           <p className="text-slate-600 text-sm sm:text-base max-w-3xl leading-relaxed">{policy.subtitle}</p>
-          <div className="flex items-center gap-2 text-xs text-slate-500 font-mono">
+          <div className="flex items-center gap-2 text-xs text-slate-500 font-mono tabular-nums">
             <Clock className="w-3.5 h-3.5" />
             <span>Effective/Last Updated: {policy.lastUpdated}</span>
           </div>
         </div>
       </div>
 
-      {/* Quick Summary Bento (Plain English) */}
+      {/* Quick Summary (Plain English) */}
       {policy.quickSummary && policy.quickSummary.length > 0 && (
-        <div className="mb-10 p-6 rounded-3xl bg-gradient-to-br from-blue-50/70 via-indigo-50/30 to-slate-50/50 border border-blue-100/70 shadow-sm">
+        <div className="mb-10 p-6 rounded-xl bg-slate-50 border border-slate-200">
           <div className="flex items-center gap-2 font-bold text-slate-900 text-xs sm:text-sm mb-4">
-            <FileText className="w-4.5 h-4.5 text-blue-600" />
+            <FileText className="w-4 h-4 text-blue-600" />
             <span className="uppercase tracking-wider">Policy Highlights (Plain English)</span>
           </div>
-          <ul className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm text-slate-700">
+          <ul className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs sm:text-sm text-slate-700">
             {policy.quickSummary.map((point, idx) => (
               <li key={idx} className="flex items-start gap-2.5 leading-snug">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-600 mt-2 shrink-0 animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-600 mt-2 shrink-0" />
                 <span>{point}</span>
               </li>
             ))}
@@ -68,13 +67,13 @@ export const PolicyDetailsPage: React.FC<PolicyDetailsPageProps> = ({ slug }) =>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
         {/* Sidebar Navigation - Flat */}
         <div className="hidden lg:block lg:col-span-3 sticky top-28">
-          <p className="text-xxs font-black uppercase tracking-widest text-slate-400 mb-3">Sections</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Sections</p>
           <nav className="space-y-1">
             {policy.sections.map((sec) => (
               <a
                 key={sec.id}
                 href={`#${sec.id}`}
-                className="block text-xs font-semibold text-slate-500 hover:text-blue-600 py-2 transition-all truncate border-l border-slate-100 hover:border-blue-500 pl-3 -ml-px"
+                className="block text-xs font-medium text-slate-600 hover:text-blue-600 py-2 transition-colors truncate border-l-2 border-slate-200 hover:border-blue-600 pl-3 -ml-px"
               >
                 {sec.title}
               </a>

@@ -52,7 +52,7 @@ const rawPolicyData: Record<string, Policy> = {
       {
         id: 'pricing-payments',
         title: '5. Pricing, Currency & Payment Gateways',
-        content: 'All product prices are quoted in Indian Rupees (₹ INR). Payments are collected through certified Indian payment gateways (such as Easebuzz and CCAvenue) utilizing secure encryption, UPI, Net Banking, and Debit/Credit Cards. Orders are processed only after positive settlement authorization from our payment gateway partners.'
+        content: 'All product prices are quoted in Indian Rupees (₹ INR). Payments are collected through our official certified Indian payment gateway (SabPaisa) utilizing secure encryption, UPI, Net Banking, and Debit/Credit Cards. Orders are processed only after positive settlement authorization from our payment gateway partner.'
       },
       {
         id: 'cancellation-restriction',
@@ -113,7 +113,7 @@ const rawPolicyData: Record<string, Policy> = {
       {
         id: 'refund-timeline',
         title: '4. Refund Processing Timelines & Method',
-        content: 'Once your refund request is approved, the refund is initiated directly through our official payment gateway (Easebuzz / CCAvenue). The funds will be credited back to the original payment method (Bank Account, UPI ID, Credit/Debit Card, or Net Banking) within 5 to 7 working days, subject to your issuing bank\'s settlement schedule.'
+        content: 'Once your refund request is approved, the refund is initiated directly through our official payment gateway (SabPaisa). The funds will be credited back to the original payment method (Bank Account, UPI ID, Credit/Debit Card, or Net Banking) within 5 to 7 working days, subject to your issuing bank\'s settlement schedule.'
       },
       {
         id: 'order-cancellation',
@@ -187,7 +187,7 @@ const rawPolicyData: Record<string, Policy> = {
       {
         id: 'account-banning',
         title: '3. Consequences of Filing Unjustified Chargebacks',
-        content: 'Upon receipt of a chargeback notification from our payment processor (Easebuzz/UPI/Cards): (a) Your FFDigital account will be permanently suspended; (b) All license keys, updates, and access to download vaults will be immediately revoked; (c) Your IP and details will be blacklisted across our merchant network; (d) All historical purchases associated with your profile will be audited and deactivated.'
+        content: 'Upon receipt of a chargeback notification from our payment processor (SabPaisa/UPI/Cards): (a) Your FFDigital account will be permanently suspended; (b) All license keys, updates, and access to download vaults will be immediately revoked; (c) Your IP and details will be blacklisted across our merchant network; (d) All historical purchases associated with your profile will be audited and deactivated.'
       },
       {
         id: 'legal-recourse',
@@ -255,7 +255,7 @@ const rawPolicyData: Record<string, Policy> = {
       {
         id: 'third-party-sharing',
         title: '3. Restricted Third-Party Data Sharing',
-        content: 'FFDigital does not sell, rent, trade, or share your contact info or transaction data with third-party advertising brokers or external marketers. Personal data is shared exclusively with necessary core infrastructure partners under strict confidentiality agreements. This includes our hosting server provider, transactional email dispatch service, and PCI-DSS Level 1 payment gateway (Easebuzz).'
+        content: 'FFDigital does not sell, rent, trade, or share your contact info or transaction data with third-party advertising brokers or external marketers. Personal data is shared exclusively with necessary core infrastructure partners under strict confidentiality agreements. This includes our hosting server provider, transactional email dispatch service, and PCI-DSS Level 1 payment gateway (SabPaisa).'
       },
       {
         id: 'data-security',
@@ -572,7 +572,7 @@ const rawPolicyData: Record<string, Policy> = {
       {
         id: 'cancellation-refund',
         title: '4. Cancellation Refund Processing',
-        content: 'If your cancellation request is approved before download initiation, the full transaction amount will be refunded directly to your original payment method within 5 to 7 working days via our payment gateway (Easebuzz / CCAvenue).'
+        content: 'If your cancellation request is approved before download initiation, the full transaction amount will be refunded directly to your original payment method within 5 to 7 working days via our payment gateway (SabPaisa).'
       }
     ]
   },

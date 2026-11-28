@@ -94,7 +94,17 @@ adminRouter.get('/me', async (req: any, res: Response) => {
       admin: profile,
       health: {
         firebase: firebaseStatus,
-        easebuzz: { status: process.env.EASEBUZZ_KEY && process.env.EASEBUZZ_SALT ? 'configured' : 'not_configured', environment: process.env.EASEBUZZ_ENV || 'unset' },
+        sabpaisa: {
+          status:
+            process.env.SABPAISA_CLIENT_CODE &&
+            process.env.SABPAISA_TRANS_USERNAME &&
+            (process.env.SABPAISA_TRANS_PASSWORD || process.env.SABPAISA_PASSWORD) &&
+            process.env.SABPAISA_AUTH_KEY &&
+            process.env.SABPAISA_AUTH_IV
+              ? 'configured'
+              : 'not_configured',
+          environment: process.env.SABPAISA_ENV || 'unset',
+        },
       },
     });
   } catch (err: any) {
@@ -407,7 +417,7 @@ adminRouter.put('/orders/:id/status', async (req: any, res: Response) => {
 
     if (status !== undefined || paymentStatus !== undefined || deliveryStatus !== 'REVOKED' ||
         String(order.paymentStatus).toUpperCase() !== 'PAID') {
-      return res.status(400).json({ success: false, message: 'Only paid-order download access can be revoked here. Payment status must be verified by Easebuzz.' });
+      return res.status(400).json({ success: false, message: 'Only paid-order download access can be revoked here. Payment status must be verified by SabPaisa.' });
     }
 
     order.deliveryStatus = 'REVOKED';

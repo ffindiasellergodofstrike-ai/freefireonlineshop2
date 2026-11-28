@@ -1,8 +1,10 @@
 import { Order, OrderItem, CartItem, Product } from '../types';
 import { AuthService } from './AuthService';
 
+const ORDERS_STORAGE_KEY = 'ffdigital_customer_orders_v1';
+
 const isDownloadableOrder = (order: Order): boolean =>
-  order.paymentStatus?.toUpperCase() === 'PAID' && order.paymentProvider === 'Easebuzz' &&
+  order.paymentStatus?.toUpperCase() === 'PAID' && order.paymentProvider === 'SabPaisa' &&
   Boolean(order.transactionId) &&
   !['REFUNDED', 'PARTIALLY_REFUNDED', 'REVOKED', 'CANCELLED', 'FAILED'].includes(String(order.status).toUpperCase()) &&
   order.deliveryStatus === 'DELIVERED' && order.downloadStatus === 'AVAILABLE';
@@ -11,13 +13,61 @@ class OrderServiceImpl {
   private orders: Order[] = [];
 
   constructor() {
+    this.loadOrdersFromStorage(AuthService.getCurrentUser()?.id);
     AuthService.subscribe((user) => {
       if (user) {
+        this.loadOrdersFromStorage(user.id);
         void this.fetchUserOrders();
       } else {
         this.orders = [];
+        try {
+          localStorage.removeItem(ORDERS_STORAGE_KEY);
+        } catch {}
       }
     });
+  }
+
+  private loadOrdersFromStorage(ownerId?: string): void {
+    if (!ownerId) {
+      this.orders = [];
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(ORDERS_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.userId === ownerId && Array.isArray(parsed.orders)) {
+        this.orders = parsed.orders;
+      } else if (Array.isArray(parsed)) {
+        this.orders = parsed.filter((o: Order) => o.userId === ownerId);
+      }
+    } catch {
+      // Ignore malformed cache
+    }
+  }
+
+  private persistOrdersToStorage(ownerId?: string): void {
+    if (!ownerId) return;
+    try {
+      localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify({
+        userId: ownerId,
+        orders: this.orders,
+      }));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }
+
+  public saveOrderLocally(order: Order): void {
+    if (!order || !order.id) return;
+    const ownerId = order.userId || AuthService.getCurrentUser()?.id;
+    const idx = this.orders.findIndex((o) => o.id === order.id);
+    if (idx >= 0) {
+      this.orders[idx] = order;
+    } else {
+      this.orders.unshift(order);
+    }
+    this.persistOrdersToStorage(ownerId);
   }
 
   public async fetchUserOrders(): Promise<Order[]> {
@@ -32,14 +82,19 @@ class OrderServiceImpl {
         if (data.success && Array.isArray(data.orders)) {
           if (AuthService.getCurrentUser()?.id !== ownerId) return [];
           this.orders = data.orders.filter((order: Order) => order.userId === ownerId);
+          this.persistOrdersToStorage(ownerId);
+          if (this.orders.some((o) => o.paymentStatus?.toUpperCase() === 'PAID')) {
+            AuthService.markCustomerPurchased();
+          }
           return this.orders;
         }
       }
     } catch (err) {
       console.warn('Could not fetch user orders from backend:', err);
     }
-    if (AuthService.getCurrentUser()?.id === ownerId) this.orders = [];
-    return [];
+    // Preserve browser-stored orders if server session is temporarily unavailable
+    this.loadOrdersFromStorage(ownerId);
+    return [...this.orders];
   }
 
   public async fetchOrderById(orderId: string): Promise<Order | null> {
@@ -51,13 +106,14 @@ class OrderServiceImpl {
       if (res.ok) {
         const data = await res.json();
         if (data.success && data.order) {
+          this.saveOrderLocally(data.order);
           return data.order;
         }
       }
     } catch (err) {
       console.warn('Could not fetch order by ID:', err);
     }
-    return null;
+    return this.getOrderById(orderId) || null;
   }
 
   public getOrders(): Order[] {
@@ -112,7 +168,9 @@ class OrderServiceImpl {
     discountCode?: string,
     paymentMethod = 'Credit Card'
   ): Promise<Order> {
-    if (!AuthService.isAuthenticated()) throw new Error('Please sign in before checkout.');
+    if (!AuthService.isAuthenticated()) {
+      throw new Error('Could not initialize your customer session. Please check your details and retry.');
+    }
     const res = await fetch('/api/user/orders', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -124,9 +182,9 @@ class OrderServiceImpl {
       throw new Error(data.message || 'Could not create an order. Please retry checkout.');
     }
     if (data.order.userId !== AuthService.getCurrentUser()?.id) {
-      throw new Error('Your session changed during checkout. Please sign in and try again.');
+      throw new Error('Your checkout session changed. Please retry submitting your details.');
     }
-    this.orders.unshift(data.order);
+    this.saveOrderLocally(data.order);
     return data.order;
   }
 

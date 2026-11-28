@@ -21,17 +21,17 @@ export const Price: React.FC<PriceProps> = ({
     : 0;
 
   const currentSizes = {
-    sm: 'text-base font-black text-slate-900',
-    md: 'text-xl font-black text-slate-900',
-    lg: 'text-3xl font-black text-slate-900',
-    xl: 'text-4xl sm:text-5xl font-black text-slate-900 tracking-tighter',
+    sm: 'text-base font-bold text-slate-900 tabular-nums',
+    md: 'text-xl font-bold text-slate-900 tabular-nums',
+    lg: 'text-3xl font-bold text-slate-900 tabular-nums',
+    xl: 'text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight tabular-nums',
   };
 
   const originalSizes = {
-    sm: 'text-xs text-slate-400',
-    md: 'text-[13px] text-slate-400',
-    lg: 'text-sm text-slate-400',
-    xl: 'text-lg text-slate-400',
+    sm: 'text-xs text-slate-400 tabular-nums',
+    md: 'text-[13px] text-slate-400 tabular-nums',
+    lg: 'text-sm text-slate-400 tabular-nums',
+    xl: 'text-base text-slate-400 tabular-nums',
   };
 
   return (
@@ -46,7 +46,7 @@ export const Price: React.FC<PriceProps> = ({
             ₹{originalPrice.toLocaleString('en-IN')}
           </span>
           {showDiscountBadge && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black bg-blue-50 text-blue-600 border border-blue-100 uppercase tracking-wider">
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-100 uppercase tracking-wide tabular-nums">
               {discountPercent}% OFF
             </span>
           )}

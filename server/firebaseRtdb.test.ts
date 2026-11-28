@@ -64,7 +64,7 @@ test('order and purchase mirrors use one atomic Firebase multi-path request', as
     writes.push({ method: init.method, body: JSON.parse(init.body) });
     return Response.json(null);
   });
-  await FirebaseRtdb.saveGlobalOrder({ id: 'synthetic-order', userId: 'buyer', easebuzzTxnId: 'synthetic-txn' });
+  await FirebaseRtdb.saveGlobalOrder({ id: 'synthetic-order', userId: 'buyer', sabpaisaClientTxnId: 'synthetic-txn' });
   await FirebaseRtdb.savePurchase('buyer', 'synthetic-purchase', { purchaseId: 'synthetic-purchase' });
   assert.deepEqual(writes.map((write) => write.method), ['PATCH', 'PATCH']);
   assert.deepEqual(Object.keys(writes[0].body).sort(), [
@@ -79,8 +79,8 @@ test('transaction index finds new orders without scanning all orders and checks 
   context.mock.method(FirebaseRtdb, 'get', async (path: string) => {
     reads.push(path);
     if (path === 'paymentTxnIndex/synthetic-txn') return 'synthetic-order';
-    if (path === 'orders/synthetic-order') return { id: 'synthetic-order', easebuzzTxnId: 'synthetic-txn' };
-    if (path === 'orders') return { 'legacy-order': { id: 'legacy-order', easebuzzTxnId: 'legacy-txn' } };
+    if (path === 'orders/synthetic-order') return { id: 'synthetic-order', sabpaisaClientTxnId: 'synthetic-txn' };
+    if (path === 'orders') return { 'legacy-order': { id: 'legacy-order', sabpaisaClientTxnId: 'legacy-txn' } };
     return null;
   });
   const order = await FirebaseRtdb.getGlobalOrder('synthetic-txn');

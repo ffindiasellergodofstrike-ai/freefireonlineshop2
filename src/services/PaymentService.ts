@@ -31,9 +31,9 @@ export class PaymentService {
   static getAvailableGateways(): PaymentMethodOption[] {
     return [
       {
-        id: 'easebuzz',
-        name: 'UPI / Cards / Netbanking (Easebuzz)',
-        description: 'Secure payment via Easebuzz (India, INR)',
+        id: 'sabpaisa',
+        name: 'UPI / Cards / Netbanking (SabPaisa)',
+        description: 'Secure payment via SabPaisa (India, INR)',
         icon: 'CreditCard',
         status: 'active',
         fee: 0,
@@ -42,23 +42,26 @@ export class PaymentService {
   }
 
   /**
-   * Initiates payment with Easebuzz via secure backend API
+   * Initiates payment with SabPaisa via secure backend API
    */
-  static async initiateEasebuzzPayment(orderId: string, agreeTerms: boolean): Promise<{
+  static async initiateSabpaisaPayment(orderId: string, agreeTerms: boolean): Promise<{
     success: boolean;
-    accessKey?: string;
-    merchantKey?: string;
+    gatewayUrl?: string;
+    clientCode?: string;
+    encData?: string;
     environment?: 'test' | 'prod';
+    orderId?: string;
+    clientTxnId?: string;
     message?: string;
   }> {
     try {
-      const res = await fetch('/api/payments/easebuzz/initiate', {
+      const res = await fetch('/api/payments/sabpaisa/initiate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({ orderId, agreeTerms }),
       });
-      
+
       const data = await res.json();
       return data;
     } catch (err: any) {
@@ -80,7 +83,7 @@ export class PaymentService {
     return {
       success: false,
       status: 'FAILED',
-      message: 'Direct client-side payment processing is disabled. Use Easebuzz gateway.',
+      message: 'Direct client-side payment processing is disabled. Use SabPaisa gateway.',
     };
   }
 

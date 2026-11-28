@@ -1,0 +1,255 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { AddressInfo } from 'node:net';
+import test from 'node:test';
+import { FirebaseRtdb } from './firebaseRtdb';
+import { AuditLogger } from './audit';
+import { encryptSabpaisaPayload } from './sabpaisa';
+
+const TEST_CLIENT_CODE = 'SPGUEST1';
+const TEST_AUTH_KEY = '0123456789abcdef'; // 16 bytes
+const TEST_AUTH_IV = 'fedcba9876543210';  // 16 bytes
+
+test('passwordless guest checkout creates session, blocks admin takeover, and delivers paid order via SabPaisa email & dashboard', async (context) => {
+  const prevEnv = {
+    SABPAISA_CLIENT_CODE: process.env.SABPAISA_CLIENT_CODE,
+    SABPAISA_TRANS_USERNAME: process.env.SABPAISA_TRANS_USERNAME,
+    SABPAISA_TRANS_PASSWORD: process.env.SABPAISA_TRANS_PASSWORD,
+    SABPAISA_AUTH_KEY: process.env.SABPAISA_AUTH_KEY,
+    SABPAISA_AUTH_IV: process.env.SABPAISA_AUTH_IV,
+    SABPAISA_ENV: process.env.SABPAISA_ENV,
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL,
+  };
+  process.env.SABPAISA_CLIENT_CODE = TEST_CLIENT_CODE;
+  process.env.SABPAISA_TRANS_USERNAME = 'spuser_guest';
+  process.env.SABPAISA_TRANS_PASSWORD = 'sppass_guest';
+  process.env.SABPAISA_AUTH_KEY = TEST_AUTH_KEY;
+  process.env.SABPAISA_AUTH_IV = TEST_AUTH_IV;
+  process.env.SABPAISA_ENV = 'test';
+  process.env.RESEND_API_KEY = 're_synthetic';
+  process.env.RESEND_FROM_EMAIL = 'FFDigital <orders@example.test>';
+
+  const rtdbStore = new Map<string, any>();
+  const ordersStore = new Map<string, any>();
+  const usersStore = new Map<string, any>();
+  const purchasesStore = new Map<string, any>();
+  const downloadsStore = new Map<string, any>();
+  const sentEmails: any[] = [];
+  const originalFetch = globalThis.fetch;
+
+  usersStore.set('admin-user-1', {
+    profile: {
+      id: 'admin-user-1',
+      name: 'Store Admin',
+      email: 'admin@example.test',
+      mobile: '9999999999',
+      role: 'admin',
+    },
+  });
+
+  try {
+    const { app } = await import('./app');
+
+    context.mock.method(FirebaseRtdb, 'findUserIdByIdentifier', async (identifier: string) => {
+      const clean = identifier.trim().toLowerCase();
+      for (const [uid, record] of usersStore.entries()) {
+        if (record.profile?.email?.toLowerCase() === clean) return uid;
+      }
+      return null;
+    });
+    context.mock.method(FirebaseRtdb, 'createGuestUserRecord', async (userId: string, profile: any) => {
+      usersStore.set(userId, { profile });
+      return true;
+    });
+    context.mock.method(FirebaseRtdb, 'getUserProfile', async (userId: string) => usersStore.get(userId)?.profile || null);
+    context.mock.method(FirebaseRtdb, 'updateUserProfile', async (userId: string, data: any) => {
+      const entry = usersStore.get(userId);
+      if (!entry) return null;
+      entry.profile = { ...entry.profile, ...data };
+      return entry.profile;
+    });
+    context.mock.method(FirebaseRtdb, 'get', async (path: string) => rtdbStore.get(path) || null);
+    context.mock.method(FirebaseRtdb, 'set', async (path: string, value: any) => {
+      rtdbStore.set(path, structuredClone(value));
+      return value;
+    });
+    context.mock.method(FirebaseRtdb, 'delete', async (path: string) => rtdbStore.delete(path));
+    context.mock.method(FirebaseRtdb, 'getAllProducts', async () => []);
+    context.mock.method(FirebaseRtdb, 'saveGlobalOrder', async (order: any) => {
+      ordersStore.set(order.id, structuredClone(order));
+    });
+    context.mock.method(FirebaseRtdb, 'getGlobalOrder', async (idOrTxn: string) => {
+      if (ordersStore.has(idOrTxn)) return structuredClone(ordersStore.get(idOrTxn));
+      for (const o of ordersStore.values()) {
+        if (o.sabpaisaClientTxnId === idOrTxn || o.transactionId === idOrTxn || o.orderNumber === idOrTxn) {
+          return structuredClone(o);
+        }
+      }
+      return null;
+    });
+    context.mock.method(FirebaseRtdb, 'getUserOrderById', async (userId: string, orderId: string) => {
+      const o = ordersStore.get(orderId);
+      return o && o.userId === userId ? structuredClone(o) : null;
+    });
+    context.mock.method(FirebaseRtdb, 'getUserOrders', async (userId: string) =>
+      [...ordersStore.values()].filter((o) => o.userId === userId)
+    );
+    context.mock.method(FirebaseRtdb, 'getUserPurchases', async (userId: string) =>
+      [...purchasesStore.values()].filter((p) => p.userId === userId)
+    );
+    context.mock.method(FirebaseRtdb, 'savePurchase', async (_userId: string, purchaseId: string, data: any) => {
+      purchasesStore.set(purchaseId, structuredClone(data));
+    });
+    context.mock.method(FirebaseRtdb, 'getUserDownloads', async (userId: string) =>
+      [...downloadsStore.values()].filter((d) => d.userId === userId)
+    );
+    context.mock.method(FirebaseRtdb, 'saveUserDownload', async (userId: string, downloadId: string, data: any) => {
+      downloadsStore.set(downloadId, { ...structuredClone(data), userId });
+    });
+    context.mock.method(AuditLogger, 'log', async () => undefined);
+
+    globalThis.fetch = async (input: any, init?: any) => {
+      const url = String(input);
+      if (url.startsWith('https://api.resend.com/emails')) {
+        sentEmails.push(JSON.parse(init?.body));
+        return Response.json({ id: `email-${sentEmails.length}` });
+      }
+      return originalFetch(input, init);
+    };
+
+    const server = app.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    context.after(() => server.close());
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
+    // 1. Block admin email hijack via passwordless guest checkout
+    const hijackRes = await originalFetch(`${base}/api/auth/guest-checkout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Attacker', email: 'admin@example.test', mobile: '9876543210' }),
+    });
+    assert.equal(hijackRes.status, 400);
+
+    // 2. Reject invalid mobile number
+    const badMobileRes = await originalFetch(`${base}/api/auth/guest-checkout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Rahul Kumar', email: 'rahul@example.test', mobile: '12345' }),
+    });
+    assert.equal(badMobileRes.status, 400);
+
+    // 3. Create passwordless guest session cleanly with Name, Email, Mobile
+    const guestRes = await originalFetch(`${base}/api/auth/guest-checkout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Rahul Kumar', email: 'rahul@example.test', mobile: '9876543210' }),
+    });
+    assert.equal(guestRes.status, 200);
+    const guestJson = await guestRes.json();
+    assert.equal(guestJson.success, true);
+    assert.equal(guestJson.user.isGuest, true);
+    assert.equal(guestJson.user.role, 'customer');
+    assert.equal(guestJson.user.email, 'rahul@example.test');
+    const setCookieHeader = guestRes.headers.get('set-cookie') || '';
+    const sidMatch = setCookieHeader.match(/sid=([^;]+)/);
+    assert.ok(sidMatch, 'expected sid cookie to be set');
+    const sidCookie = `sid=${sidMatch[1]}`;
+
+    // Confirm admin endpoints are still forbidden for guest session
+    const adminCheck = await originalFetch(`${base}/api/admin/me`, {
+      headers: { Cookie: sidCookie },
+    });
+    assert.equal(adminCheck.status, 403);
+
+    // 4. Create order directly as guest customer
+    const orderRes = await originalFetch(`${base}/api/user/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: sidCookie },
+      body: JSON.stringify({
+        items: [{ productId: 'linknest-pro', quantity: 1 }],
+        customer: {
+          fullName: 'Rahul Kumar',
+          email: 'rahul@example.test',
+          phone: '9876543210',
+          country: 'India',
+        },
+        paymentMethod: 'SabPaisa UPI/Cards/Netbanking',
+      }),
+    });
+    assert.equal(orderRes.status, 201);
+    const orderJson = await orderRes.json();
+    const createdOrder = orderJson.order;
+    assert.equal(createdOrder.userId, guestJson.user.id);
+
+    // 5. Initiate SabPaisa checkout cleanly
+    const initRes = await originalFetch(`${base}/api/payments/sabpaisa/initiate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: sidCookie },
+      body: JSON.stringify({ orderId: createdOrder.id, agreeTerms: true }),
+    });
+    assert.equal(initRes.status, 200);
+    const initJson = await initRes.json();
+    assert.ok(initJson.clientTxnId);
+
+    // 6. Simulate encrypted SabPaisa webhook confirming payment
+    const webhookPlain = new URLSearchParams({
+      payerName: 'Rahul Kumar',
+      payerEmail: 'rahul@example.test',
+      payerMobile: '9876543210',
+      clientTxnId: initJson.clientTxnId,
+      amount: Number(createdOrder.total).toFixed(2),
+      paidAmount: Number(createdOrder.total).toFixed(2),
+      clientCode: TEST_CLIENT_CODE,
+      status: 'SUCCESS',
+      statusCode: '0000',
+      sabpaisaTxnId: 'SP-GUEST-999',
+      bankTxnId: 'BANK-GUEST-999',
+    }).toString();
+
+    const webhookRes = await originalFetch(`${base}/api/payments/sabpaisa/webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        encResponse: encryptSabpaisaPayload(webhookPlain, TEST_AUTH_KEY, TEST_AUTH_IV),
+      }),
+    });
+    assert.equal(webhookRes.status, 200);
+
+    // 7. Verify email delivery, invoice access, and customer dashboard orders
+    assert.equal(sentEmails.length, 1);
+    assert.equal(sentEmails[0].to, 'rahul@example.test');
+    assert.equal(sentEmails[0].attachments[0].filename, `invoice-${createdOrder.id}.pdf`);
+
+    const userOrdersRes = await originalFetch(`${base}/api/user/orders`, {
+      headers: { Cookie: sidCookie },
+    });
+    assert.equal(userOrdersRes.status, 200);
+    const userOrdersJson = await userOrdersRes.json();
+    assert.equal(userOrdersJson.orders.length, 1);
+    assert.equal(userOrdersJson.orders[0].paymentStatus, 'PAID');
+    assert.equal(userOrdersJson.orders[0].paymentProvider, 'SabPaisa');
+    assert.equal(userOrdersJson.orders[0].deliveryStatus, 'DELIVERED');
+
+    const tokenRes = await originalFetch(`${base}/api/downloads/linknest-pro/token`, {
+      method: 'POST',
+      headers: { Cookie: sidCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId: createdOrder.id }),
+    });
+    assert.equal(tokenRes.status, 200);
+    const tokenJson = await tokenRes.json();
+    assert.equal(tokenJson.success, true);
+
+    const invoiceRes = await originalFetch(`${base}/api/orders/${createdOrder.id}/invoice`, {
+      headers: { Cookie: sidCookie },
+    });
+    assert.equal(invoiceRes.status, 200);
+    assert.equal(invoiceRes.headers.get('content-type'), 'application/pdf');
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const [key, val] of Object.entries(prevEnv)) {
+      if (val === undefined) delete process.env[key];
+      else process.env[key] = val;
+    }
+  }
+});

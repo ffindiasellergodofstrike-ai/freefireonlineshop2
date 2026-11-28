@@ -51,8 +51,8 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
           <div>
             {title && <h2 className="text-xl sm:text-2xl font-bold text-slate-900">{title}</h2>}
             {subtitle && <p className="text-sm text-slate-500 mt-0.5">{subtitle}</p>}
-            <p className="text-xs text-slate-500 font-mono mt-1">
-              Showing <span className="font-bold text-slate-900">{products.length}</span>
+            <p className="text-xs text-slate-500 font-mono mt-1 tabular-nums">
+              Showing <span className="font-semibold text-slate-900">{products.length}</span>
               {totalCount ? ` of ${totalCount}` : ''} products
             </p>
           </div>
@@ -66,7 +66,7 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
                   id="product-sort-select"
                   value={currentSort}
                   onChange={(e) => onSortChange(e.target.value as any)}
-                  className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/50 cursor-pointer shadow-xs"
+                  className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/40 cursor-pointer"
                 >
                   <option value="popular">Most Popular</option>
                   <option value="newest">Recently Released</option>
@@ -79,11 +79,11 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
 
             {/* Layout Toggle */}
             {allowLayoutToggle && (
-              <div className="hidden sm:flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+              <div className="hidden sm:flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200">
                 <button
                   id="grid-layout-btn"
                   onClick={() => setLayout('grid')}
-                  className={`p-1.5 rounded-lg transition-colors ${
+                  className={`p-1.5 rounded-md transition-colors ${
                     layout === 'grid'
                       ? 'bg-white text-blue-600 shadow-xs'
                       : 'text-slate-500 hover:text-slate-900'
@@ -114,7 +114,7 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
       <div
         className={
           layout === 'grid'
-            ? 'grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6'
+            ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6'
             : 'space-y-4'
         }
       >

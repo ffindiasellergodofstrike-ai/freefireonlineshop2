@@ -48,7 +48,14 @@ export class AuthServiceServer {
   /**
    * Create opaque server session
    */
-  public static async createOpaqueSession(userId: string, email: string, username: string, ip?: string, userAgent?: string): Promise<string> {
+  public static async createOpaqueSession(
+    userId: string,
+    email: string,
+    username: string,
+    ip?: string,
+    userAgent?: string,
+    ttlMs = 7 * 24 * 60 * 60 * 1000
+  ): Promise<string> {
     const rawToken = crypto.randomBytes(32).toString('hex');
     const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
     const now = Date.now();
@@ -57,7 +64,7 @@ export class AuthServiceServer {
       email,
       username,
       createdAt: new Date(now).toISOString(),
-      expiresAt: now + 7 * 24 * 60 * 60 * 1000, // 7 days
+      expiresAt: now + ttlMs,
       ip: ip || '0.0.0.0',
       userAgent: userAgent || 'unknown',
     };
@@ -289,6 +296,98 @@ export class AuthServiceServer {
     return {
       success: true,
       message: 'Password reset successfully. You can now log in with your new password.',
+    };
+  }
+
+  /**
+   * Create or update a passwordless guest customer profile for direct checkout
+   */
+  public static async createOrUpdateGuestCustomer(data: {
+    name: string;
+    email: string;
+    mobile: string;
+    existingUserId?: string;
+  }): Promise<{ success: boolean; message: string; user?: any }> {
+    const cleanMobile = (data.mobile || '').toString().trim().replace(/\D/g, '').slice(-10);
+    if (!/^[6-9][0-9]{9}$/.test(cleanMobile)) {
+      return {
+        success: false,
+        message: 'Please enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9.',
+      };
+    }
+
+    const cleanEmail = (data.email || '').trim().toLowerCase();
+    if (!cleanEmail || cleanEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { success: false, message: 'Please enter a valid email address.' };
+    }
+
+    const cleanName = (data.name || '').trim().slice(0, 100);
+    if (cleanName.length < 2) {
+      return { success: false, message: 'Please enter your full name (at least 2 characters).' };
+    }
+
+    // Never allow passwordless checkout to impersonate or take over an admin account
+    const indexedUserId = await FirebaseRtdb.findUserIdByIdentifier(cleanEmail);
+    if (indexedUserId) {
+      const existingProfile = await FirebaseRtdb.getUserProfile(indexedUserId);
+      if (existingProfile?.role === 'admin') {
+        return {
+          success: false,
+          message: 'This email address is reserved for store administration. Please use your customer email.',
+        };
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+
+    // If the browser already holds an active guest session, update its profile safely
+    if (data.existingUserId) {
+      const currentProfile = await FirebaseRtdb.getUserProfile(data.existingUserId);
+      if (currentProfile && currentProfile.role !== 'admin' && currentProfile.isGuest) {
+        const updatedFields = {
+          name: cleanName,
+          email: cleanEmail,
+          mobile: cleanMobile,
+          updatedAt: nowIso,
+        };
+        await FirebaseRtdb.updateUserProfile(data.existingUserId, updatedFields);
+        return {
+          success: true,
+          message: 'Customer details updated for checkout.',
+          user: { ...currentProfile, ...updatedFields },
+        };
+      }
+    }
+
+    const cleanNameForId = cleanName
+      .replace(/[\s\W_]+/g, '')
+      .toLowerCase()
+      .slice(0, 16) || 'buyer';
+    const frontFour = cleanMobile.slice(0, 4);
+    const suffix = crypto.randomBytes(6).toString('hex');
+    const userId = `guest_${cleanNameForId}_${frontFour}_${suffix}`;
+    const cleanUsername = cleanEmail.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '') || `guest${cleanMobile.slice(-4)}`;
+
+    const profile = {
+      id: userId,
+      name: cleanName,
+      email: cleanEmail,
+      mobile: cleanMobile,
+      username: cleanUsername,
+      role: 'customer',
+      isGuest: true,
+      avatar: `https://api.dicebear.com/7.x/identicon/svg?seed=${encodeURIComponent(cleanEmail)}`,
+      joinedDate: nowIso.split('T')[0],
+      createdAt: nowIso,
+      country: 'India',
+    };
+
+    await FirebaseRtdb.createGuestUserRecord(userId, profile);
+
+    return {
+      success: true,
+      message: 'Guest checkout profile created.',
+      user: profile,
     };
   }
 }

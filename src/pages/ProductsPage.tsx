@@ -71,10 +71,10 @@ export const ProductsPage: React.FC = () => {
         <button
           id="mobile-filter-btn"
           onClick={() => setIsMobileFilterOpen(true)}
-          className="lg:hidden flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 shadow-xs self-start"
+          className="lg:hidden flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 self-start min-h-[44px]"
         >
           <SlidersHorizontal className="w-4 h-4 text-blue-600" />
-          <span>Filters & Categories</span>
+          <span>Filters &amp; Categories</span>
           {hasActiveFilters && (
             <span className="w-2 h-2 rounded-full bg-blue-600" />
           )}
@@ -85,7 +85,7 @@ export const ProductsPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
         {/* Desktop Sidebar Filters */}
         <div className="hidden lg:block lg:col-span-1 space-y-6">
-          <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-6 sticky top-24">
+          <div className="bg-white p-5 rounded-xl border border-slate-200 space-y-6 sticky top-24">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2 font-bold text-slate-900 text-sm">
                 <Filter className="w-4 h-4 text-blue-600" />
@@ -110,14 +110,14 @@ export const ProductsPage: React.FC = () => {
                 <div className="space-y-1">
                   <button
                     onClick={() => setSelectedCategory('all')}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors text-left ${
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-colors text-left cursor-pointer ${
                       selectedCategory === 'all'
-                        ? 'bg-blue-50 text-blue-700 border border-blue-200/60'
+                        ? 'bg-blue-50 text-blue-700 border border-blue-200'
                         : 'text-slate-600 hover:bg-slate-50'
                     }`}
                   >
                     <span>All Products</span>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] text-slate-400 tabular-nums">
                       {ProductService.getAllProducts().length}
                     </span>
                   </button>
@@ -125,14 +125,14 @@ export const ProductsPage: React.FC = () => {
                     <button
                       key={cat.id}
                       onClick={() => setSelectedCategory(cat.slug)}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors text-left ${
+                      className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-colors text-left cursor-pointer ${
                         selectedCategory === cat.slug
-                          ? 'bg-blue-50 text-blue-700 border border-blue-200/60'
+                          ? 'bg-blue-50 text-blue-700 border border-blue-200'
                           : 'text-slate-600 hover:bg-slate-50'
                       }`}
                     >
                       <span>{cat.name}</span>
-                      <span className="text-[11px] text-slate-400">{cat.productCount}</span>
+                      <span className="text-[11px] text-slate-400 tabular-nums">{cat.productCount}</span>
                     </button>
                   ))}
                 </div>
@@ -141,9 +141,9 @@ export const ProductsPage: React.FC = () => {
 
             {/* Price Slider */}
             <div>
-              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+              <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">
                 <span>Max Price</span>
-                <span className="text-blue-600 font-mono font-bold">₹{maxPrice}</span>
+                <span className="text-blue-600 font-mono font-bold tabular-nums">₹{maxPrice}</span>
               </div>
               <input
                 type="range"
@@ -154,7 +154,7 @@ export const ProductsPage: React.FC = () => {
                 onChange={(e) => setMaxPrice(Number(e.target.value))}
                 className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
               />
-              <div className="flex justify-between text-[10px] text-slate-400 font-mono mt-1">
+              <div className="flex justify-between text-[10px] text-slate-400 font-mono mt-1 tabular-nums">
                 <span>₹20</span>
                 <span>₹150</span>
                 <span>₹300+</span>
@@ -233,15 +233,15 @@ export const ProductsPage: React.FC = () => {
         <div className="fixed inset-0 z-50 lg:hidden flex justify-end">
           <div
             onClick={() => setIsMobileFilterOpen(false)}
-            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"
+            className="fixed inset-0 bg-slate-900/50"
           />
-          <div className="relative w-full max-w-xs bg-white h-full shadow-2xl p-6 overflow-y-auto flex flex-col justify-between z-10">
+          <div className="relative w-full max-w-xs bg-white h-full shadow-xl p-6 overflow-y-auto flex flex-col justify-between z-10">
             <div className="space-y-6">
               <div className="flex items-center justify-between pb-4 border-b border-slate-100">
                 <h3 className="font-bold text-slate-900 text-base">Catalog Filters</h3>
                 <button
                   onClick={() => setIsMobileFilterOpen(false)}
-                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg"
+                  className="p-2 text-slate-400 hover:text-slate-700 rounded-lg min-w-[40px] min-h-[40px] flex items-center justify-center"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -250,11 +250,11 @@ export const ProductsPage: React.FC = () => {
               {/* Categories */}
               {CATEGORIES.length > 0 && (
                 <div>
-                  <label className="block text-xs font-bold uppercase text-slate-400 mb-2">Category</label>
+                  <label className="block text-xs font-semibold uppercase text-slate-500 mb-2">Category</label>
                   <div className="space-y-1">
                     <button
                       onClick={() => setSelectedCategory('all')}
-                      className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold ${
+                      className={`w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold min-h-[40px] ${
                         selectedCategory === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-50 text-slate-700'
                       }`}
                     >
@@ -264,7 +264,7 @@ export const ProductsPage: React.FC = () => {
                       <button
                         key={cat.id}
                         onClick={() => setSelectedCategory(cat.slug)}
-                        className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold ${
+                        className={`w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold min-h-[40px] ${
                           selectedCategory === cat.slug ? 'bg-blue-600 text-white' : 'bg-slate-50 text-slate-700'
                         }`}
                       >
@@ -277,7 +277,7 @@ export const ProductsPage: React.FC = () => {
 
               {/* Max Price */}
               <div>
-                <label className="block text-xs font-bold uppercase text-slate-400 mb-2">
+                <label className="block text-xs font-semibold uppercase text-slate-500 mb-2 tabular-nums">
                   Max Price: ₹{maxPrice}
                 </label>
                 <input
@@ -294,7 +294,7 @@ export const ProductsPage: React.FC = () => {
             <div className="pt-6 border-t border-slate-100 space-y-2">
               <button
                 onClick={() => setIsMobileFilterOpen(false)}
-                className="w-full py-3 bg-blue-600 text-white font-bold rounded-xl text-sm"
+                className="w-full py-3 bg-blue-600 text-white font-semibold rounded-lg text-sm min-h-[44px] tabular-nums"
               >
                 Apply Filters ({products.length} Results)
               </button>
@@ -303,7 +303,7 @@ export const ProductsPage: React.FC = () => {
                   handleResetFilters();
                   setIsMobileFilterOpen(false);
                 }}
-                className="w-full py-2.5 text-slate-600 text-xs font-semibold hover:bg-slate-50 rounded-xl"
+                className="w-full py-2.5 text-slate-600 text-xs font-semibold hover:bg-slate-50 rounded-lg min-h-[40px]"
               >
                 Clear All Filters
               </button>

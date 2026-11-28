@@ -8,17 +8,32 @@ import { AuthServiceServer } from './auth';
 import { FirebaseRtdb } from './firebaseRtdb';
 import { AuditLogger } from './audit';
 import { SecureFileManager } from './secureFiles';
+import { encryptSabpaisaPayload } from './sabpaisa';
 
-test('HTTP payment flow denies unpaid downloads and unverified payments, then revokes access', async (context) => {
-  const oldKey = process.env.EASEBUZZ_KEY;
-  const oldSalt = process.env.EASEBUZZ_SALT;
-  process.env.EASEBUZZ_KEY = 'synthetic-merchant';
-  process.env.EASEBUZZ_SALT = 'synthetic-test-salt';
+const TEST_CLIENT_CODE = 'SPDEMO1';
+const TEST_AUTH_KEY = '0123456789abcdef'; // 16 bytes -> AES-128-CBC
+const TEST_AUTH_IV = 'fedcba9876543210';  // 16 bytes IV
+
+test('HTTP SabPaisa payment flow denies unpaid downloads and unverified payments, then revokes access', async (context) => {
+  const prevEnv = {
+    SABPAISA_CLIENT_CODE: process.env.SABPAISA_CLIENT_CODE,
+    SABPAISA_TRANS_USERNAME: process.env.SABPAISA_TRANS_USERNAME,
+    SABPAISA_TRANS_PASSWORD: process.env.SABPAISA_TRANS_PASSWORD,
+    SABPAISA_AUTH_KEY: process.env.SABPAISA_AUTH_KEY,
+    SABPAISA_AUTH_IV: process.env.SABPAISA_AUTH_IV,
+    SABPAISA_ENV: process.env.SABPAISA_ENV,
+  };
+  process.env.SABPAISA_CLIENT_CODE = TEST_CLIENT_CODE;
+  process.env.SABPAISA_TRANS_USERNAME = 'spuser_demo';
+  process.env.SABPAISA_TRANS_PASSWORD = 'sppass_demo';
+  process.env.SABPAISA_AUTH_KEY = TEST_AUTH_KEY;
+  process.env.SABPAISA_AUTH_IV = TEST_AUTH_IV;
+  process.env.SABPAISA_ENV = 'test';
 
   const originalFetch = globalThis.fetch;
   const order: any = {
     id: 'synthetic-order-1', orderNumber: 'synthetic-order-1', userId: 'buyer',
-    transactionId: 'synthetic-gateway-txn-1', easebuzzTxnId: 'synthetic-gateway-txn-1',
+    transactionId: 'synthetic-gateway-txn-1', sabpaisaClientTxnId: 'synthetic-gateway-txn-1',
     status: 'PENDING_PAYMENT', orderStatus: 'PENDING', paymentStatus: 'PENDING',
     deliveryStatus: 'PENDING', downloadStatus: 'UNAVAILABLE', total: 550,
     customer: { fullName: 'Demo Buyer', email: 'demo@example.test', phone: '9999999999', country: 'India' },
@@ -39,7 +54,14 @@ test('HTTP payment flow denies unpaid downloads and unverified payments, then re
   });
   const savedDownloads: any[] = [];
   const profileUpdates: any[] = [];
-  let gatewayPayment: any = { status: 'pending', txnid: order.easebuzzTxnId, amount: '550.00' };
+  let gatewayPayment: Record<string, string> = {
+    status: 'INITIATED',
+    statusCode: '0100',
+    clientCode: TEST_CLIENT_CODE,
+    clientTxnId: order.sabpaisaClientTxnId,
+    amount: '550.00',
+    paidAmount: '550.00',
+  };
   let gatewayAvailable = true;
   const gatewayRequests: string[] = [];
 
@@ -49,7 +71,7 @@ test('HTTP payment flow denies unpaid downloads and unverified payments, then re
       userId: sid, email: `${sid}@example.test`, username: sid,
     }));
     context.mock.method(FirebaseRtdb, 'getGlobalOrder', async (orderId: string) =>
-      orderId === order.id || orderId === storedOrder.easebuzzTxnId ? storedOrder : null);
+      orderId === order.id || orderId === storedOrder.sabpaisaClientTxnId ? storedOrder : null);
     context.mock.method(FirebaseRtdb, 'getUserPurchases', async (userId: string) =>
       userId === 'buyer' ? purchases : []);
     context.mock.method(FirebaseRtdb, 'getUserDownloads', async () => savedDownloads);
@@ -82,16 +104,18 @@ test('HTTP payment flow denies unpaid downloads and unverified payments, then re
     }));
 
     globalThis.fetch = async (input: any, init?: any) => {
-      if (String(input).startsWith('https://testdashboard.easebuzz.in/')) {
-        gatewayRequests.push(String(input));
-        const form = new URLSearchParams(init?.body);
-        const expectedHash = crypto.createHash('sha512')
-          .update(`synthetic-merchant|${order.easebuzzTxnId}|synthetic-test-salt`).digest('hex');
-        assert.equal(form.get('hash'), expectedHash);
-        assert.equal(form.get('txnid'), order.easebuzzTxnId);
-        assert.equal(form.get('amount'), null);
+      const url = String(input);
+      if (url.startsWith('https://stage-txnenquiry.sabpaisa.in/')) {
+        gatewayRequests.push(url);
+        const body = JSON.parse(init?.body || '{}');
+        assert.equal(body.clientCode, TEST_CLIENT_CODE);
+        assert.ok(body.statusTransEncData);
         if (!gatewayAvailable) throw new Error('Synthetic gateway outage');
-        return Response.json({ status: 1, data: gatewayPayment });
+        const plainStatus = new URLSearchParams(gatewayPayment).toString();
+        return Response.json({
+          clientCode: TEST_CLIENT_CODE,
+          statusResponseData: encryptSabpaisaPayload(plainStatus, TEST_AUTH_KEY, TEST_AUTH_IV),
+        });
       }
       return originalFetch(input, init);
     };
@@ -105,26 +129,44 @@ test('HTTP payment flow denies unpaid downloads and unverified payments, then re
       headers: { Cookie: `sid=${sid}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     });
-    const signedNotification = (status: string, endpoint: 'callback' | 'webhook' = 'callback', overrides: Record<string, string> = {}) => {
-      const params = {
-        status, email: 'demo@example.test', firstname: 'Demo', productinfo: 'Demo',
-        amount: '550.00', txnid: order.easebuzzTxnId, key: 'synthetic-merchant', ...overrides,
+    const signedNotification = (
+      status: string,
+      statusCode: string,
+      endpoint: 'callback' | 'webhook' = 'callback',
+      overrides: Record<string, string> = {},
+    ) => {
+      const params: Record<string, string> = {
+        payerName: 'Demo Buyer',
+        payerEmail: 'demo@example.test',
+        payerMobile: '9999999999',
+        clientTxnId: order.sabpaisaClientTxnId,
+        amount: '550.00',
+        paidAmount: '550.00',
+        clientCode: TEST_CLIENT_CODE,
+        status,
+        statusCode,
+        sabpaisaTxnId: 'SP-TXN-12345',
+        bankTxnId: 'BANK-999',
+        ...overrides,
       };
-      const hash = crypto.createHash('sha512').update([
-        'synthetic-test-salt', status, ...Array(10).fill(''), params.email,
-        params.firstname, params.productinfo, params.amount, params.txnid, params.key,
-      ].join('|')).digest('hex');
-      return originalFetch(`${baseUrl}/api/payments/easebuzz/${endpoint}`, {
-        method: 'POST', headers: {
+      const encResponse = overrides.encResponse ?? encryptSabpaisaPayload(
+        new URLSearchParams(params).toString(),
+        TEST_AUTH_KEY,
+        TEST_AUTH_IV,
+      );
+      return originalFetch(`${baseUrl}/api/payments/sabpaisa/${endpoint}`, {
+        method: 'POST',
+        headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
           Origin: 'https://attacker.example',
         },
-        body: new URLSearchParams({ ...params, hash: overrides.hash || hash }), redirect: 'manual',
+        body: new URLSearchParams({ encResponse }),
+        redirect: 'manual',
       });
     };
-    const callback = (status: string) => signedNotification(status);
-    const webhook = (status: string, overrides?: Record<string, string>) =>
-      signedNotification(status, 'webhook', overrides);
+    const callback = (status: string, statusCode: string) => signedNotification(status, statusCode, 'callback');
+    const webhook = (status: string, statusCode: string, overrides?: Record<string, string>) =>
+      signedNotification(status, statusCode, 'webhook', overrides);
 
     assert.equal((await request(`/api/orders/${order.id}`, 'stranger')).status, 404);
     assert.equal((await request(`/api/orders/${order.id}/invoice`)).status, 403);
@@ -146,11 +188,11 @@ test('HTTP payment flow denies unpaid downloads and unverified payments, then re
     assert.equal((await request('/api/downloads/stream?token=../orders/synthetic-order-1')).status, 400);
     assert.equal((await request('/api/downloads/linknest-pro/token', 'buyer', {})).status, 403);
     assert.equal((await request(`/api/invoices/email?token=${invoiceToken}`)).status, 403);
-    assert.equal((await request('/api/payments/easebuzz/initiate', 'buyer', {
+    assert.equal((await request('/api/payments/sabpaisa/initiate', 'buyer', {
       orderId: order.id, agreeTerms: true,
     })).status, 409);
 
-    const reconcile = () => request(`/api/payments/easebuzz/reconcile/${order.id}`, 'buyer', {});
+    const reconcile = () => request(`/api/payments/sabpaisa/reconcile/${order.id}`, 'buyer', {});
     const pending = await (await reconcile()).json();
     assert.equal(pending.status, 'PENDING');
     assert.equal(storedOrder.paymentStatus, 'PENDING');
@@ -158,27 +200,36 @@ test('HTTP payment flow denies unpaid downloads and unverified payments, then re
     assert.equal((await (await reconcile()).json()).status, 'PENDING');
     assert.equal(storedOrder.paymentStatus, 'PENDING');
     gatewayAvailable = true;
-    assert.equal((await webhook('success', { hash: 'invalid' })).status, 400);
-    assert.equal((await webhook('success', { amount: '5.50' })).status, 400);
-    assert.match((await callback('pending')).headers.get('location') || '', /status=pending/);
+    assert.equal((await webhook('SUCCESS', '0000', { encResponse: 'invalid-cipher' })).status, 400);
+    assert.equal((await webhook('SUCCESS', '0000', { amount: '5.50', paidAmount: '5.50' })).status, 400);
+    assert.match((await callback('INITIATED', '0100')).headers.get('location') || '', /status=pending/);
 
-    assert.match((await callback('failure')).headers.get('location') || '', /status=failed/);
+    assert.match((await callback('FAILED', '0300')).headers.get('location') || '', /status=failed/);
     assert.equal(storedOrder.paymentStatus, 'PENDING');
-    assert.equal((await request('/api/payments/easebuzz/initiate', 'buyer', {
+    assert.equal((await request('/api/payments/sabpaisa/initiate', 'buyer', {
       orderId: order.id, agreeTerms: true,
     })).status, 409);
-    assert.equal(storedOrder.easebuzzTxnId, order.easebuzzTxnId);
+    assert.equal(storedOrder.sabpaisaClientTxnId, order.sabpaisaClientTxnId);
     assert.equal((await request('/api/downloads/linknest-pro/token', 'buyer', {})).status, 403);
 
-    gatewayPayment = { status: 'success', txnid: 'another-order', amount: '550.00' };
+    gatewayPayment = {
+      status: 'SUCCESS', statusCode: '0000', clientCode: TEST_CLIENT_CODE,
+      clientTxnId: 'another-order', amount: '550.00', paidAmount: '550.00',
+    };
     assert.equal((await (await reconcile()).json()).success, false);
-    gatewayPayment = { status: 'success', txnid: order.easebuzzTxnId, amount: '5.50' };
+    gatewayPayment = {
+      status: 'SUCCESS', statusCode: '0000', clientCode: TEST_CLIENT_CODE,
+      clientTxnId: order.sabpaisaClientTxnId, amount: '5.50', paidAmount: '5.50',
+    };
     assert.equal((await (await reconcile()).json()).success, false);
     assert.equal(storedOrder.paymentStatus, 'PENDING');
 
-    gatewayPayment = { status: 'failure', txnid: order.easebuzzTxnId, amount: '550.00' };
+    gatewayPayment = {
+      status: 'FAILED', statusCode: '0300', clientCode: TEST_CLIENT_CODE,
+      clientTxnId: order.sabpaisaClientTxnId, amount: '550.00', paidAmount: '550.00',
+    };
     assert.equal((await (await reconcile()).json()).status, 'FAILED');
-    assert.equal((await (await webhook('failure')).json()).status, 'FAILED');
+    assert.equal((await (await webhook('FAILED', '0300')).json()).status, 'FAILED');
     assert.equal(storedOrder.paymentStatus, 'PENDING');
 
     const manualPaid = await originalFetch(`${baseUrl}/api/admin/orders/${order.id}/status`, {
@@ -188,11 +239,12 @@ test('HTTP payment flow denies unpaid downloads and unverified payments, then re
     assert.equal(manualPaid.status, 400);
 
     gatewayAvailable = false;
-    const paidCallback = await callback('success');
+    const paidCallback = await callback('SUCCESS', '0000');
     assert.match(paidCallback.headers.get('location') || '', /status=success/);
     assert.doesNotMatch(paidCallback.headers.get('location') || '', /attacker\.example/);
-    assert.equal((await webhook('success')).status, 200);
+    assert.equal((await webhook('SUCCESS', '0000')).status, 200);
     assert.equal(storedOrder.paymentStatus, 'PAID');
+    assert.equal(storedOrder.paymentProvider, 'SabPaisa');
     assert.equal(storedOrder.invoiceNumber, `INV-${order.id}`);
     assert.match(storedOrder.paymentVerifiedAt, /^\d{4}-\d{2}-\d{2}T/);
     assert.match(storedOrder.deliveredAt, /^\d{4}-\d{2}-\d{2}T/);
@@ -201,16 +253,16 @@ test('HTTP payment flow denies unpaid downloads and unverified payments, then re
     assert.equal(invoiceResponse.status, 200);
     assert.equal(invoiceResponse.headers.get('content-type'), 'application/pdf');
     assert.equal((await (await request('/api/user/downloads')).json()).downloads.length, 1);
-    assert.equal(storedOrder.easebuzzTxnId, order.easebuzzTxnId);
-    assert.equal(storedOrder.transactionId, order.easebuzzTxnId);
+    assert.equal(storedOrder.sabpaisaClientTxnId, order.sabpaisaClientTxnId);
+    assert.equal(storedOrder.transactionId, 'SP-TXN-12345');
     assert.equal(savedDownloads.length, 1);
     assert.equal(purchases[0].downloadCount, 2);
     assert.equal((await (await reconcile()).json()).status, 'PAID');
     assert.equal(savedDownloads.length, 1);
     assert.equal(purchases[0].downloadCount, 2);
-    assert.deepEqual(gatewayRequests, Array(6).fill('https://testdashboard.easebuzz.in/transaction/v2/retrieve'));
+    assert.deepEqual(gatewayRequests, Array(6).fill('https://stage-txnenquiry.sabpaisa.in/SPTxtnEnquiry/getTxnStatusByClientxnId'));
 
-    assert.match((await callback('failure')).headers.get('location') || '', /status=success/);
+    assert.match((await callback('FAILED', '0300')).headers.get('location') || '', /status=success/);
     assert.equal(storedOrder.paymentStatus, 'PAID');
 
     const tokenResponse = await request('/api/downloads/linknest-pro/token', 'buyer', { orderId: order.id });
@@ -240,9 +292,9 @@ test('HTTP payment flow denies unpaid downloads and unverified payments, then re
     assert.equal((await request(`/api/invoices/email?token=${invoiceToken}`)).status, 403);
   } finally {
     globalThis.fetch = originalFetch;
-    if (oldKey === undefined) delete process.env.EASEBUZZ_KEY;
-    else process.env.EASEBUZZ_KEY = oldKey;
-    if (oldSalt === undefined) delete process.env.EASEBUZZ_SALT;
-    else process.env.EASEBUZZ_SALT = oldSalt;
+    for (const [key, val] of Object.entries(prevEnv)) {
+      if (val === undefined) delete process.env[key];
+      else process.env[key] = val;
+    }
   }
 });

@@ -5,7 +5,7 @@ import { verifyReturnedPayment } from './PaymentVerification';
 
 const pendingOrder = { paymentStatus: 'PENDING', status: 'PENDING' } as Order;
 const paidOrder = {
-  paymentStatus: 'PAID', status: 'PAID', paymentProvider: 'Easebuzz',
+  paymentStatus: 'PAID', status: 'PAID', paymentProvider: 'SabPaisa',
   transactionId: 'verified-gateway-id', deliveryStatus: 'DELIVERED', downloadStatus: 'AVAILABLE',
 } as Order;
 

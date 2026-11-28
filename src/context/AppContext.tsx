@@ -51,9 +51,12 @@ export interface AppContextType {
   moveWishlistToCart: (productId: string) => void;
   moveAllWishlistToCart: () => void;
 
-  // Auth
+  // Auth & Browser-Backed Customer Session
   currentUser: User | null;
   isAuthenticated: boolean;
+  hasDashboardAccess: boolean;
+  ensureGuestSession: (payload: { name: string; email: string; mobile: string }) => Promise<{ success: boolean; user?: User; message?: string }>;
+  markCustomerPurchased: (patch?: Partial<User>) => void;
   signIn: (identifier: string, password?: string) => Promise<{ success: boolean; user?: User; message?: string }>;
   register: (payload: RegisterPayload) => Promise<{ success: boolean; user?: User; message?: string }>;
   signUp: (email: string, password?: string, name?: string) => Promise<{ success: boolean; user?: User; message?: string }>;
@@ -316,6 +319,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const wishlistCount = wishlistItems.length;
 
   // Auth operations
+  const ensureGuestSession = async (payload: { name: string; email: string; mobile: string }) => {
+    return AuthService.ensureGuestSession(payload);
+  };
+
+  const markCustomerPurchased = (patch?: Partial<User>) => {
+    AuthService.markCustomerPurchased(patch);
+  };
+
   const signIn = async (identifier: string, password?: string) => {
     return AuthService.signIn(identifier, password || '');
   };
@@ -344,7 +355,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = () => {
     AuthService.signOut();
-    showToast('info', 'Signed Out', 'You have been signed out.');
+    showToast('info', 'Browser Profile Cleared', 'Local customer profile and session cleared.');
   };
 
   return (
@@ -380,6 +391,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
         currentUser,
         isAuthenticated: !!currentUser,
+        hasDashboardAccess: Boolean(currentUser && (currentUser.hasPurchased || currentUser.role === 'admin' || !currentUser.isGuest)),
+        ensureGuestSession,
+        markCustomerPurchased,
         signIn,
         register,
         signUp,

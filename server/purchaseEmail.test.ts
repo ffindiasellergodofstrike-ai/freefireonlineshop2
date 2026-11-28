@@ -35,12 +35,19 @@ test('email download tokens are random and stored by one-way hash', () => {
 });
 
 test('email item and invoice URLs stay on the application domain', () => {
-  const url = buildEmailDownloadUrl('safe_token');
-  const invoiceUrl = buildInvoiceDownloadUrl('invoice_token');
-  assert.equal(url, 'https://www.ffdigital.shop/api/downloads/email?token=safe_token');
-  assert.equal(invoiceUrl, 'https://www.ffdigital.shop/api/invoices/email?token=invoice_token');
-  assert.doesNotMatch(url, /mega\.nz/i);
-  assert.doesNotMatch(invoiceUrl, /mega\.nz/i);
+  const priorUrl = process.env.APP_URL;
+  delete process.env.APP_URL;
+  try {
+    const url = buildEmailDownloadUrl('safe_token');
+    const invoiceUrl = buildInvoiceDownloadUrl('invoice_token');
+    assert.equal(url, 'https://www.ffdigital.shop/api/downloads/email?token=safe_token');
+    assert.equal(invoiceUrl, 'https://www.ffdigital.shop/api/invoices/email?token=invoice_token');
+    assert.doesNotMatch(url, /mega\.nz/i);
+    assert.doesNotMatch(invoiceUrl, /mega\.nz/i);
+  } finally {
+    if (priorUrl === undefined) delete process.env.APP_URL;
+    else process.env.APP_URL = priorUrl;
+  }
 });
 
 test('email links use the configured storefront URL', () => {

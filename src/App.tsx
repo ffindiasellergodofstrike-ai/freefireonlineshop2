@@ -18,9 +18,6 @@ import { CartPage } from './pages/CartPage';
 import { WishlistPage } from './pages/WishlistPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { AccountPage } from './pages/AccountPage';
-import { LoginPage } from './pages/LoginPage';
-import { RegisterPage } from './pages/RegisterPage';
-import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { AboutPage } from './pages/AboutPage';
 import { ContactPage } from './pages/ContactPage';
 import { FAQPage } from './pages/FAQPage';
@@ -63,11 +60,9 @@ const AppContent: React.FC = () => {
       case '/checkout':
         return <CheckoutPage />;
       case '/login':
-        return <LoginPage />;
       case '/register':
-        return <RegisterPage />;
       case '/forgot-password':
-        return <ForgotPasswordPage />;
+        return <ProductsPage />;
       case '/account':
       case '/account/orders':
       case '/account/downloads':
@@ -111,36 +106,20 @@ const AppContent: React.FC = () => {
       <MobileMenu />
       <QuickSearchModal />
 
-      {/* Clean Animated Loader on Click / Navigation Only */}
+      {/* Minimal Navigation Loader */}
       <AnimatePresence>
         {isNavigating && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex flex-col items-center justify-center p-4 select-none pointer-events-auto"
+            transition={{ duration: 0.15 }}
+            className="fixed inset-0 z-50 bg-slate-950/35 flex flex-col items-center justify-center p-4 select-none pointer-events-auto"
           >
-            <motion.div
-              initial={{ scale: 0.85, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.85, opacity: 0 }}
-              transition={{ type: 'spring', duration: 0.3 }}
-              className="flex flex-col items-center justify-center gap-3"
-            >
-              {/* Spinner with Flame Icon Animation */}
-              <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center">
-                <div className="absolute inset-0 rounded-full border-4 border-slate-700/40 border-t-blue-500 border-r-indigo-500 animate-spin" />
-                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-blue-700 via-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
-                  <Flame className="w-5 h-5 sm:w-6 sm:h-6 text-amber-300 fill-amber-400 animate-pulse" />
-                </div>
-              </div>
-
-              {/* Minimal Loading Text */}
-              <p className="text-xs sm:text-sm font-bold text-white tracking-widest uppercase font-mono animate-pulse">
-                Loading...
-              </p>
-            </motion.div>
+            <div className="bg-white border border-slate-200 rounded-xl px-5 py-4 shadow-lg flex items-center gap-3">
+              <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-blue-600 animate-spin" />
+              <span className="text-xs font-semibold text-slate-700">Loading page…</span>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

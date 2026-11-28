@@ -2,11 +2,11 @@ import React from 'react';
 
 export const LoadingState: React.FC<{ rows?: number }> = ({ rows = 6 }) => {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
       {Array.from({ length: rows }).map((_, idx) => (
         <div
           key={idx}
-          className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm animate-pulse flex flex-col"
+          className="bg-white rounded-xl border border-slate-200 overflow-hidden animate-pulse flex flex-col"
         >
           <div className="h-48 bg-slate-200 w-full" />
           <div className="p-5 flex-1 flex flex-col justify-between space-y-4">

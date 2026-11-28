@@ -1,6 +1,5 @@
 import React from 'react';
 import { Heart } from 'lucide-react';
-import { motion } from 'motion/react';
 import { Product } from '../types';
 import { useApp } from '../context/AppContext';
 
@@ -29,37 +28,31 @@ export const WishlistButton: React.FC<WishlistButtonProps> = ({
   const buttonPaddings = {
     sm: 'p-1.5 text-xs',
     md: 'p-2.5 text-sm',
-    lg: 'p-3.5 text-base',
+    lg: 'p-3 text-base',
   };
 
   return (
-    <motion.button
+    <button
       id={`wishlist-btn-${product.id}`}
-      whileTap={{ scale: 0.9 }}
       onClick={(e) => {
         e.stopPropagation();
         toggleWishlist(product);
       }}
       aria-label={isSaved ? `Remove ${product.title} from wishlist` : `Add ${product.title} to wishlist`}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl transition-all border ${
+      className={`inline-flex items-center justify-center gap-2 rounded-lg transition-colors border cursor-pointer ${
         isSaved
-          ? 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100 shadow-sm'
-          : 'bg-white/90 backdrop-blur-sm border-slate-200 text-slate-600 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50/50 shadow-sm'
+          ? 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100 shadow-xs'
+          : 'bg-white border-slate-200 text-slate-600 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50/60 shadow-xs'
       } ${buttonPaddings[size]} ${className}`}
     >
-      <motion.div
-        animate={isSaved ? { scale: [1, 1.3, 1] } : { scale: 1 }}
-        transition={{ duration: 0.3 }}
-      >
-        <Heart
-          className={`${iconSizes[size]} ${
-            isSaved ? 'fill-rose-500 text-rose-500' : 'text-slate-500 hover:text-rose-500'
-          }`}
-        />
-      </motion.div>
+      <Heart
+        className={`${iconSizes[size]} ${
+          isSaved ? 'fill-rose-500 text-rose-500' : 'text-slate-500'
+        }`}
+      />
       {showLabel && (
         <span className="font-semibold">{isSaved ? 'Saved in Wishlist' : 'Add to Wishlist'}</span>
       )}
-    </motion.button>
+    </button>
   );
 };

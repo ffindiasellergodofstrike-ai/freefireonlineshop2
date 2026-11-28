@@ -83,6 +83,9 @@ export interface User {
   email: string;
   mobile?: string;
   username?: string;
+  role?: string;
+  isGuest?: boolean;
+  hasPurchased?: boolean;
   avatar?: string;
   joinedDate?: string;
   createdAt?: string;
@@ -166,9 +169,10 @@ export interface Order {
   total: number;
   paymentMethod: string;
   transactionId?: string;
-  easebuzzTxnId?: string;
+  sabpaisaClientTxnId?: string;
+  sabpaisaTxnId?: string;
+  sabpaisaBankTxnId?: string;
   paymentProvider?: string;
-  easebuzzAccessKey?: string;
   invoiceNumber?: string;
   paymentVerifiedAt?: string;
   paymentInitiatedAt?: string;
@@ -177,7 +181,6 @@ export interface Order {
   termsAcceptedAt?: string;
   termsAcceptedPolicies?: string[];
   termsDocumentUrl?: string;
-  easebuzzProductInfo?: string;
   fulfilledAt?: string;
   deliveredAt?: string;
   emailDelivery?: {

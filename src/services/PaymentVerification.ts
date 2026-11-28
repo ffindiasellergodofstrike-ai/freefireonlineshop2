@@ -2,7 +2,7 @@ import type { Order } from '../types';
 
 export const isConfirmedPaidOrder = (order: Order | null): order is Order => Boolean(
   order && order.paymentStatus?.toUpperCase() === 'PAID' &&
-  order.paymentProvider === 'Easebuzz' && order.transactionId &&
+  order.paymentProvider === 'SabPaisa' && order.transactionId &&
   !['REFUNDED', 'PARTIALLY_REFUNDED', 'REVOKED', 'CANCELLED', 'FAILED'].includes(String(order.status).toUpperCase())
 );
 

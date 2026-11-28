@@ -15,7 +15,6 @@ import {
   Scale,
   Headphones,
   ArrowRight,
-  Shield,
   HelpCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -163,40 +162,36 @@ export const LegalPoliciesPage: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Hero Banner */}
-      <div className="relative bg-gradient-to-br from-slate-950 to-slate-900 rounded-3xl p-6 sm:p-10 text-white overflow-hidden shadow-xl border border-slate-800">
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:16px_16px]" />
-        
-        <div className="relative z-10 max-w-3xl space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-semibold">
-            <Shield className="w-3.5 h-3.5 text-blue-400" />
-            <span>Compliance & Legal Portal</span>
-          </div>
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
+      <div className="bg-slate-900 rounded-xl p-6 sm:p-10 text-white border border-slate-800">
+        <div className="max-w-3xl space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-wider text-blue-400">
+            Compliance & Legal Portal
+          </p>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight leading-tight">
             Trust & Transparency at <span className="text-blue-400">FFDigital</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
+          <p className="text-sm text-slate-300 leading-relaxed max-w-2xl">
             Explore our complete suite of professional, legally cautious policy frameworks. Built strictly to align with modern digital guidelines and Indian Information Technology laws, detailing your rights and responsibilities.
           </p>
         </div>
       </div>
 
       {/* Single, Unified Card containing all categories and policy items */}
-      <div className="bg-white border border-slate-200 rounded-3xl shadow-xs overflow-hidden divide-y divide-slate-100">
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-200">
         {categories.map((cat, idx) => (
-          <div key={idx} className="p-6 sm:p-8 space-y-6">
+          <div key={idx} className="p-6 sm:p-8 space-y-5">
             <div className="space-y-1">
-              <h3 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                <span className="w-1.5 h-6 rounded-full bg-blue-600 shrink-0" />
+              <h3 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
                 {cat.title}
               </h3>
-              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed pl-3.5">
+              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
                 {cat.description}
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {cat.policies.map((policy, pIdx) => {
                 const Icon = policy.icon;
                 return (
@@ -204,20 +199,20 @@ export const LegalPoliciesPage: React.FC = () => {
                     key={pIdx}
                     id={`policy-item-${policy.slug}`}
                     onClick={() => navigate(policy.slug === 'terms' || policy.slug === 'privacy' || policy.slug === 'refund' ? `/${policy.slug}` : `/policies/${policy.slug}`)}
-                    className="group flex items-start gap-4 p-4 rounded-2xl hover:bg-slate-50 border border-transparent hover:border-slate-100 transition-all duration-200 cursor-pointer"
+                    className="group flex items-start gap-3.5 p-4 rounded-lg bg-slate-50/60 hover:bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors cursor-pointer"
                   >
-                    <div className={`w-10 h-10 rounded-xl ${policy.iconBg} ${policy.iconColor} flex items-center justify-center shrink-0 transition-transform group-hover:scale-105`}>
+                    <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 text-slate-700 group-hover:text-blue-600 group-hover:border-blue-200 flex items-center justify-center shrink-0 transition-colors">
                       <Icon className="w-5 h-5" />
                     </div>
                     <div className="space-y-1 flex-1 min-w-0">
-                      <h4 className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors text-sm sm:text-base tracking-tight truncate">
+                      <h4 className="font-semibold text-slate-900 group-hover:text-blue-600 transition-colors text-sm sm:text-base tracking-tight truncate">
                         {policy.title}
                       </h4>
                       <p className="text-xs sm:text-sm text-slate-500 leading-normal line-clamp-2">
                         {policy.subtitle}
                       </p>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all self-center shrink-0" />
+                    <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 transition-colors self-center shrink-0" />
                   </div>
                 );
               })}
@@ -227,14 +222,14 @@ export const LegalPoliciesPage: React.FC = () => {
       </div>
 
       {/* Compliance Advisory Callout */}
-      <div className="bg-slate-100/50 border border-slate-200 rounded-3xl p-6 flex flex-col sm:flex-row items-start gap-4 shadow-xxs">
-        <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
+      <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 flex flex-col sm:flex-row items-start gap-4">
+        <div className="w-10 h-10 rounded-lg bg-white text-blue-600 border border-slate-200 flex items-center justify-center shrink-0">
           <HelpCircle className="w-5 h-5" />
         </div>
-        <div className="space-y-2 max-w-4xl">
+        <div className="space-y-1.5 max-w-4xl">
           <h4 className="text-sm font-bold text-slate-900">Need Immediate Assistance or Redressal?</h4>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            All user operations, digital delivery channels, and transactions are strictly monitored to ensure complete compliance with Indian cyber legislation. If you have questions about licensing terms, need to submit DMCA notices, or require formal dispute resolution, please review our <button onClick={() => navigate('/policies/grievance')} className="text-blue-600 font-bold hover:underline">Grievance Redressal Policy</button> or email us at <strong className="text-slate-900">ffdigital.support@gmail.com</strong>.
+            All user operations, digital delivery channels, and transactions are strictly monitored to ensure complete compliance with Indian cyber legislation. If you have questions about licensing terms, need to submit DMCA notices, or require formal dispute resolution, please review our <button onClick={() => navigate('/policies/grievance')} className="text-blue-600 font-semibold hover:underline cursor-pointer">Grievance Redressal Policy</button> or email us at <strong className="text-slate-900">ffdigital.support@gmail.com</strong>.
           </p>
         </div>
       </div>

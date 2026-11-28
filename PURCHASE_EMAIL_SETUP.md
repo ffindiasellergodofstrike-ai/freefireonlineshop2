@@ -1,6 +1,6 @@
 # Purchase email and invoice setup
 
-After Easebuzz verifies a payment, the server creates purchase entitlements and
+After SabPaisa verifies a payment, the server creates purchase entitlements and
 sends the customer a branded Resend confirmation email. The email contains one
 secure website download link per product, a secure Download Invoice button, an
 itemized PDF invoice attachment, and a concise Terms & Conditions summary.

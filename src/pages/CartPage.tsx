@@ -6,7 +6,6 @@ import {
   Tag,
   Trash2,
   Lock,
-  Sparkles,
   CheckCircle2,
   X,
   AlertCircle,
@@ -72,12 +71,12 @@ export const CartPage: React.FC = () => {
       </div>
 
       {/* Combined Single Card layout */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-md overflow-hidden">
-        <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-100">
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
           
           {/* Left Column: Cart Items List - 7 cols */}
-          <div className="lg:col-span-7 p-5 sm:p-8 space-y-6">
-            <h3 className="text-lg font-bold text-slate-900 pb-3 border-b border-slate-100">
+          <div className="lg:col-span-7 p-5 sm:p-7 space-y-5">
+            <h3 className="text-base sm:text-lg font-bold text-slate-900 pb-3 border-b border-slate-100 tabular-nums">
               Shopping Bag Items ({cartSummary.itemCount})
             </h3>
             
@@ -89,8 +88,8 @@ export const CartPage: React.FC = () => {
           </div>
 
           {/* Right Column: Order Summary & Coupon Box - 5 cols */}
-          <div className="lg:col-span-5 p-5 sm:p-8 bg-slate-50/50 space-y-6">
-            <h3 className="text-lg font-bold text-slate-900 pb-3 border-b border-slate-100">
+          <div className="lg:col-span-5 p-5 sm:p-7 bg-slate-50 space-y-6">
+            <h3 className="text-base sm:text-lg font-bold text-slate-900 pb-3 border-b border-slate-200">
               Order Summary
             </h3>
 
@@ -98,53 +97,53 @@ export const CartPage: React.FC = () => {
             <div className="space-y-3 text-xs sm:text-sm">
               <div className="flex justify-between text-slate-600">
                 <span>Items Subtotal</span>
-                <span className="font-semibold text-slate-900 font-mono">
+                <span className="font-semibold text-slate-900 font-mono tabular-nums">
                   ₹{cartSummary.subtotal.toFixed(2)}
                 </span>
               </div>
 
               {cartSummary.discount > 0 && (
-                <div className="flex justify-between text-emerald-600 font-semibold bg-emerald-50 p-2 rounded-xl">
-                  <span className="flex items-center gap-1">
+                <div className="flex justify-between text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200 p-2.5 rounded-lg">
+                  <span className="flex items-center gap-1.5">
                     <Tag className="w-3.5 h-3.5" /> Coupon ({appliedCoupon?.code})
                   </span>
-                  <span className="font-mono">-₹{cartSummary.discount.toFixed(2)}</span>
+                  <span className="font-mono tabular-nums">-₹{cartSummary.discount.toFixed(2)}</span>
                 </div>
               )}
 
               <div className="flex justify-between text-slate-600">
-                <span>Digital Delivery & Handling</span>
-                <span className="text-emerald-600 font-semibold">FREE (Instant)</span>
+                <span>Digital Delivery &amp; Handling</span>
+                <span className="text-emerald-700 font-semibold">FREE (Instant)</span>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex justify-between items-baseline">
+              <div className="pt-3 border-t border-slate-200 flex justify-between items-baseline">
                 <span className="text-base font-bold text-slate-900">Total Price</span>
-                <span className="text-2xl font-extrabold text-emerald-600 font-mono">
+                <span className="text-2xl font-bold text-slate-900 font-mono tabular-nums">
                   ₹{cartSummary.total.toFixed(2)}
                 </span>
               </div>
             </div>
 
             {/* Coupon Box */}
-            <div className="pt-2 border-t border-slate-100">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+            <div className="pt-3 border-t border-slate-200">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
                 Have a Promo Code?
               </label>
 
               {appliedCoupon ? (
-                <div className="flex items-center justify-between p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs bg-white">
+                <div className="flex items-center justify-between p-3 rounded-lg bg-blue-50 border border-blue-200 text-xs">
                   <div className="flex items-center gap-2">
                     <Tag className="w-4 h-4 text-blue-600" />
                     <div>
                       <span className="font-mono font-bold text-blue-700">{appliedCoupon.code}</span>
-                      <span className="text-slate-500 ml-1.5">
+                      <span className="text-slate-600 ml-1.5 tabular-nums">
                         ({appliedCoupon.discountPercent}% OFF)
                       </span>
                     </div>
                   </div>
                   <button
                     onClick={removeCoupon}
-                    className="text-slate-400 hover:text-red-600 p-1"
+                    className="text-slate-400 hover:text-red-600 p-1 cursor-pointer"
                     aria-label="Remove coupon"
                   >
                     <X className="w-4 h-4" />
@@ -161,11 +160,11 @@ export const CartPage: React.FC = () => {
                         setCouponCode(e.target.value.toUpperCase());
                         setCouponError('');
                       }}
-                      className="flex-1 px-3 py-2 text-xs uppercase font-mono bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="flex-1 px-3 py-2 text-xs uppercase font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                     <button
                       type="submit"
-                      className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl text-xs transition-colors animate-all"
+                      className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-lg text-xs transition-colors cursor-pointer"
                     >
                       Apply
                     </button>
@@ -185,14 +184,14 @@ export const CartPage: React.FC = () => {
               <button
                 id="proceed-checkout-btn"
                 onClick={() => navigate('/checkout')}
-                className="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white font-extrabold rounded-2xl text-sm sm:text-base transition-all shadow-lg hover:shadow-blue-500/25 flex items-center justify-center gap-2 active:scale-98"
+                className="w-full min-h-[48px] py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-sm sm:text-base transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>Proceed to Instant Checkout</span>
-                <ArrowRight className="w-5 h-5" />
+                <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
 
-              <div className="flex items-center justify-center gap-2 text-xs text-slate-400">
-                <Lock className="w-3.5 h-3.5 text-emerald-500" />
+              <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
+                <Lock className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Secure Instant Digital Delivery</span>
               </div>
             </div>

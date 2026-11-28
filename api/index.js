@@ -371,6 +371,19 @@ var FirebaseRtdb = class {
     return true;
   }
   /**
+   * Create a passwordless browser-backed guest customer record without credentials
+   */
+  static async createGuestUserRecord(userId, profile) {
+    const userRoot = `users/${userId}`;
+    await this.set(`${userRoot}/profile`, profile);
+    await this.set(`${userRoot}/settings`, {
+      emailNotifications: true,
+      orderAlerts: true,
+      newsletter: false
+    });
+    return true;
+  }
+  /**
    * Retrieve credentials strictly for authentication verification
    * NEVER sent to client
    */
@@ -441,13 +454,13 @@ var FirebaseRtdb = class {
     const indexedOrderId = await this.get(`paymentTxnIndex/${orderIdOrTxnId}`);
     if (indexedOrderId && /^[A-Za-z0-9_-]{1,100}$/.test(indexedOrderId)) {
       const indexedOrder = await this.get(`orders/${indexedOrderId}`);
-      if (indexedOrder?.easebuzzTxnId === orderIdOrTxnId) return indexedOrder;
+      if (indexedOrder?.sabpaisaClientTxnId === orderIdOrTxnId) return indexedOrder;
     }
     const allOrdersObj = await this.get("orders");
     if (allOrdersObj && typeof allOrdersObj === "object") {
       const allOrders = Object.values(allOrdersObj);
       const matched = allOrders.find(
-        (o) => o && (o.id === orderIdOrTxnId || o.easebuzzTxnId === orderIdOrTxnId || o.transactionId === orderIdOrTxnId || o.orderNumber === orderIdOrTxnId)
+        (o) => o && (o.id === orderIdOrTxnId || o.sabpaisaClientTxnId === orderIdOrTxnId || o.sabpaisaTxnId === orderIdOrTxnId || o.transactionId === orderIdOrTxnId || o.orderNumber === orderIdOrTxnId)
       );
       if (matched) return matched;
     }
@@ -458,7 +471,7 @@ var FirebaseRtdb = class {
     await this.setMultiple({
       [`orders/${orderId}`]: order,
       ...order.userId ? { [`users/${order.userId}/orders/${orderId}`]: order } : {},
-      ...order.easebuzzTxnId && /^[A-Za-z0-9_-]{1,100}$/.test(order.easebuzzTxnId) ? { [`paymentTxnIndex/${order.easebuzzTxnId}`]: orderId } : {}
+      ...order.sabpaisaClientTxnId && /^[A-Za-z0-9_-]{1,100}$/.test(order.sabpaisaClientTxnId) ? { [`paymentTxnIndex/${order.sabpaisaClientTxnId}`]: orderId } : {}
     });
   }
   /** Atomically update mirrored records with one Firebase root PATCH. */
@@ -644,7 +657,7 @@ var AuthServiceServer = class {
   /**
    * Create opaque server session
    */
-  static async createOpaqueSession(userId, email, username, ip, userAgent) {
+  static async createOpaqueSession(userId, email, username, ip, userAgent, ttlMs = 7 * 24 * 60 * 60 * 1e3) {
     const rawToken = crypto.randomBytes(32).toString("hex");
     const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
     const now = Date.now();
@@ -653,8 +666,7 @@ var AuthServiceServer = class {
       email,
       username,
       createdAt: new Date(now).toISOString(),
-      expiresAt: now + 7 * 24 * 60 * 60 * 1e3,
-      // 7 days
+      expiresAt: now + ttlMs,
       ip: ip || "0.0.0.0",
       userAgent: userAgent || "unknown"
     };
@@ -827,6 +839,78 @@ var AuthServiceServer = class {
     return {
       success: true,
       message: "Password reset successfully. You can now log in with your new password."
+    };
+  }
+  /**
+   * Create or update a passwordless guest customer profile for direct checkout
+   */
+  static async createOrUpdateGuestCustomer(data) {
+    const cleanMobile = (data.mobile || "").toString().trim().replace(/\D/g, "").slice(-10);
+    if (!/^[6-9][0-9]{9}$/.test(cleanMobile)) {
+      return {
+        success: false,
+        message: "Please enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9."
+      };
+    }
+    const cleanEmail = (data.email || "").trim().toLowerCase();
+    if (!cleanEmail || cleanEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { success: false, message: "Please enter a valid email address." };
+    }
+    const cleanName = (data.name || "").trim().slice(0, 100);
+    if (cleanName.length < 2) {
+      return { success: false, message: "Please enter your full name (at least 2 characters)." };
+    }
+    const indexedUserId = await FirebaseRtdb.findUserIdByIdentifier(cleanEmail);
+    if (indexedUserId) {
+      const existingProfile = await FirebaseRtdb.getUserProfile(indexedUserId);
+      if (existingProfile?.role === "admin") {
+        return {
+          success: false,
+          message: "This email address is reserved for store administration. Please use your customer email."
+        };
+      }
+    }
+    const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+    if (data.existingUserId) {
+      const currentProfile = await FirebaseRtdb.getUserProfile(data.existingUserId);
+      if (currentProfile && currentProfile.role !== "admin" && currentProfile.isGuest) {
+        const updatedFields = {
+          name: cleanName,
+          email: cleanEmail,
+          mobile: cleanMobile,
+          updatedAt: nowIso
+        };
+        await FirebaseRtdb.updateUserProfile(data.existingUserId, updatedFields);
+        return {
+          success: true,
+          message: "Customer details updated for checkout.",
+          user: { ...currentProfile, ...updatedFields }
+        };
+      }
+    }
+    const cleanNameForId = cleanName.replace(/[\s\W_]+/g, "").toLowerCase().slice(0, 16) || "buyer";
+    const frontFour = cleanMobile.slice(0, 4);
+    const suffix = crypto.randomBytes(6).toString("hex");
+    const userId = `guest_${cleanNameForId}_${frontFour}_${suffix}`;
+    const cleanUsername = cleanEmail.split("@")[0].replace(/[^a-zA-Z0-9_]/g, "") || `guest${cleanMobile.slice(-4)}`;
+    const profile = {
+      id: userId,
+      name: cleanName,
+      email: cleanEmail,
+      mobile: cleanMobile,
+      username: cleanUsername,
+      role: "customer",
+      isGuest: true,
+      avatar: `https://api.dicebear.com/7.x/identicon/svg?seed=${encodeURIComponent(cleanEmail)}`,
+      joinedDate: nowIso.split("T")[0],
+      createdAt: nowIso,
+      country: "India"
+    };
+    await FirebaseRtdb.createGuestUserRecord(userId, profile);
+    return {
+      success: true,
+      message: "Guest checkout profile created.",
+      user: profile
     };
   }
 };
@@ -1183,7 +1267,7 @@ var PRODUCTS = [
       },
       {
         question: "How do customers buy my products?",
-        answer: "You can link each product item to your preferred payment gateway (Stripe, PayPal, Razorpay, UPI, BuyMeACoffee, Gumroad) directly via simple link URLs."
+        answer: "You can link each product item to your preferred SabPaisa payment link, UPI payment link, or checkout URL directly via simple link URLs."
       },
       {
         question: "Can I host it on my own custom domain?",
@@ -1191,7 +1275,7 @@ var PRODUCTS = [
       },
       {
         question: "What happens if I lose my download link?",
-        answer: "No worries! You can access all your purchased products anytime by logging into your account dashboard on FFDigital. Your digital library is permanently stored in your account."
+        answer: "No worries! You can access all your purchased products anytime from your browser-stored customer dashboard on FFDigital as well as via your delivery email."
       },
       {
         question: "Do I need to know coding to use this template?",
@@ -1903,7 +1987,10 @@ adminRouter.get("/me", async (req, res) => {
       admin: profile,
       health: {
         firebase: firebaseStatus,
-        easebuzz: { status: process.env.EASEBUZZ_KEY && process.env.EASEBUZZ_SALT ? "configured" : "not_configured", environment: process.env.EASEBUZZ_ENV || "unset" }
+        sabpaisa: {
+          status: process.env.SABPAISA_CLIENT_CODE && process.env.SABPAISA_TRANS_USERNAME && (process.env.SABPAISA_TRANS_PASSWORD || process.env.SABPAISA_PASSWORD) && process.env.SABPAISA_AUTH_KEY && process.env.SABPAISA_AUTH_IV ? "configured" : "not_configured",
+          environment: process.env.SABPAISA_ENV || "unset"
+        }
       }
     });
   } catch (err) {
@@ -2172,7 +2259,7 @@ adminRouter.put("/orders/:id/status", async (req, res) => {
       return res.status(404).json({ success: false, message: "Order not found." });
     }
     if (status !== void 0 || paymentStatus !== void 0 || deliveryStatus !== "REVOKED" || String(order.paymentStatus).toUpperCase() !== "PAID") {
-      return res.status(400).json({ success: false, message: "Only paid-order download access can be revoked here. Payment status must be verified by Easebuzz." });
+      return res.status(400).json({ success: false, message: "Only paid-order download access can be revoked here. Payment status must be verified by SabPaisa." });
     }
     order.deliveryStatus = "REVOKED";
     order.downloadStatus = "REVOKED";
@@ -2443,184 +2530,186 @@ async function runServerSeed() {
   }
 }
 
-// server/easebuzz.ts
+// server/sabpaisa.ts
 import crypto3 from "crypto";
-var sha512 = (data) => {
-  return crypto3.createHash("sha512").update(data).digest("hex");
+var getSabpaisaConfigFromEnv = () => {
+  const clientCode = (process.env.SABPAISA_CLIENT_CODE || "").trim();
+  const transUserName = (process.env.SABPAISA_TRANS_USERNAME || "").trim();
+  const transUserPassword = (process.env.SABPAISA_TRANS_PASSWORD || process.env.SABPAISA_PASSWORD || "").trim();
+  const authKey = (process.env.SABPAISA_AUTH_KEY || "").trim();
+  const authIV = (process.env.SABPAISA_AUTH_IV || "").trim();
+  const rawEnv = (process.env.SABPAISA_ENV || "test").trim().toLowerCase();
+  const env = rawEnv.startsWith("prod") || rawEnv === "live" ? "prod" : "test";
+  return {
+    clientCode,
+    transUserName,
+    transUserPassword,
+    authKey,
+    authIV,
+    env
+  };
+};
+var isSabpaisaConfigured = (cfg = getSabpaisaConfigFromEnv()) => {
+  return Boolean(
+    cfg.clientCode && cfg.transUserName && cfg.transUserPassword && cfg.authKey && cfg.authIV
+  );
+};
+var getSabpaisaInitUrl = (env) => {
+  return env === "prod" ? "https://securepay.sabpaisa.in/SabPaisa/sabPaisaInit?v=1" : "https://stage-securepay.sabpaisa.in/SabPaisa/sabPaisaInit?v=1";
+};
+var getSabpaisaEnquiryUrl = (env) => {
+  return env === "prod" ? "https://txnenquiry.sabpaisa.in/SPTxtnEnquiry/getTxnStatusByClientxnId" : "https://stage-txnenquiry.sabpaisa.in/SPTxtnEnquiry/getTxnStatusByClientxnId";
 };
 var sanitizePhoneNumber = (rawPhone) => {
-  if (!rawPhone || typeof rawPhone !== "string" && typeof rawPhone !== "number") {
-    return "";
+  const digits = String(rawPhone || "").replace(/\D/g, "");
+  if (digits.length === 10) return digits;
+  if (digits.length > 10) return digits.slice(-10);
+  return "";
+};
+var sanitizeFieldText = (text, maxLen = 50, fallback = "Customer") => {
+  const cleaned = String(text || "").replace(/[<>{}\[\]'"\\|&$=;]/g, " ").replace(/\s+/g, " ").trim();
+  if (!cleaned) return fallback;
+  return cleaned.slice(0, maxLen);
+};
+var formatSabpaisaAmount = (rawAmount) => {
+  const numeric = Number(rawAmount);
+  if (!Number.isFinite(numeric) || numeric <= 0) {
+    return { valid: false, formatted: "0.00" };
   }
-  const digits = String(rawPhone).replace(/\D/g, "");
-  return digits.slice(-10);
+  return { valid: true, formatted: numeric.toFixed(2) };
 };
-var formatEasebuzzAmount = (rawAmount) => {
-  const num = typeof rawAmount === "number" ? rawAmount : parseFloat(String(rawAmount ?? "0"));
-  if (isNaN(num) || !isFinite(num) || num <= 0) {
-    return { valid: false, formatted: "0.00", value: 0 };
+var formatSabpaisaTransDate = (date = /* @__PURE__ */ new Date()) => {
+  const pad = (n) => String(n).padStart(2, "0");
+  const istMs = date.getTime() + 5.5 * 60 * 60 * 1e3;
+  const ist = new Date(istMs);
+  return `${ist.getUTCFullYear()}-${pad(ist.getUTCMonth() + 1)}-${pad(ist.getUTCDate())} ${pad(ist.getUTCHours())}:${pad(ist.getUTCMinutes())}:${pad(ist.getUTCSeconds())}`;
+};
+var getSabpaisaCipherSpec = (authKey, authIV) => {
+  const keyBuffer = Buffer.from(authKey, "utf8");
+  const ivBuffer = Buffer.from(authIV, "utf8");
+  if (ivBuffer.length !== 16) {
+    throw new Error("SABPAISA_AUTH_IV must be exactly 16 bytes.");
   }
-  return { valid: true, formatted: num.toFixed(2), value: num };
+  if (keyBuffer.length === 16) {
+    return { algorithm: "aes-128-cbc", keyBuffer, ivBuffer };
+  }
+  if (keyBuffer.length === 24) {
+    return { algorithm: "aes-192-cbc", keyBuffer, ivBuffer };
+  }
+  if (keyBuffer.length === 32) {
+    return { algorithm: "aes-256-cbc", keyBuffer, ivBuffer };
+  }
+  throw new Error("SABPAISA_AUTH_KEY must be 16, 24, or 32 bytes.");
 };
-var sanitizeFieldText = (value, maxLength = 100, fallback = "") => {
-  if (value === void 0 || value === null) return fallback;
-  const str = String(value).replace(/[\r\n|]/g, " ").trim().replace(/\s+/g, " ");
-  return str.substring(0, maxLength) || fallback;
+var encryptSabpaisaPayload = (plainText, authKey, authIV, outputEncoding = "base64") => {
+  const { algorithm, keyBuffer, ivBuffer } = getSabpaisaCipherSpec(authKey, authIV);
+  const cipher = crypto3.createCipheriv(algorithm, keyBuffer, ivBuffer);
+  let encrypted = cipher.update(plainText, "utf8", outputEncoding);
+  encrypted += cipher.final(outputEncoding);
+  return encrypted;
 };
-var generateEasebuzzInitiateHash = (params) => {
-  const sequence = [
-    params.key.trim(),
-    params.txnid.trim(),
-    params.amount.trim(),
-    params.productinfo.trim(),
-    params.firstname.trim(),
-    params.email.trim(),
-    (params.udf1 ?? "").trim(),
-    (params.udf2 ?? "").trim(),
-    (params.udf3 ?? "").trim(),
-    (params.udf4 ?? "").trim(),
-    (params.udf5 ?? "").trim(),
-    (params.udf6 ?? "").trim(),
-    (params.udf7 ?? "").trim(),
-    (params.udf8 ?? "").trim(),
-    (params.udf9 ?? "").trim(),
-    (params.udf10 ?? "").trim(),
-    params.salt.trim()
-  ];
-  return sha512(sequence.join("|"));
-};
-var buildEasebuzzInitiatePayload = (params) => {
-  const key = params.key.trim();
-  const salt = params.salt.trim();
-  const txnid = params.txnid.trim();
-  const amountObj = formatEasebuzzAmount(params.amount);
-  const amount = amountObj.formatted;
-  const productinfo = sanitizeFieldText(params.productinfo, 100, "Digital Goods");
-  const firstname = sanitizeFieldText(params.firstname, 50, "Customer");
-  const email = params.email.trim().toLowerCase();
-  const phone = sanitizePhoneNumber(params.phone);
-  const surl = params.surl.trim();
-  const furl = params.furl.trim();
-  const udf1 = (params.udf1 ?? "").trim();
-  const udf2 = (params.udf2 ?? "").trim();
-  const udf3 = (params.udf3 ?? "").trim();
-  const udf4 = (params.udf4 ?? "").trim();
-  const udf5 = (params.udf5 ?? "").trim();
-  const udf6 = (params.udf6 ?? "").trim();
-  const udf7 = (params.udf7 ?? "").trim();
-  const udf8 = (params.udf8 ?? "").trim();
-  const udf9 = (params.udf9 ?? "").trim();
-  const udf10 = (params.udf10 ?? "").trim();
-  const hash = generateEasebuzzInitiateHash({
-    key,
-    txnid,
-    amount,
-    productinfo,
-    firstname,
-    email,
-    udf1,
-    udf2,
-    udf3,
-    udf4,
-    udf5,
-    udf6,
-    udf7,
-    udf8,
-    udf9,
-    udf10,
-    salt
-  });
-  const payload = new URLSearchParams();
-  payload.append("key", key);
-  payload.append("txnid", txnid);
-  payload.append("amount", amount);
-  payload.append("productinfo", productinfo);
-  payload.append("firstname", firstname);
-  payload.append("email", email);
-  payload.append("phone", phone);
-  payload.append("surl", surl);
-  payload.append("furl", furl);
-  payload.append("hash", hash);
-  if (udf1) payload.append("udf1", udf1);
-  if (udf2) payload.append("udf2", udf2);
-  if (udf3) payload.append("udf3", udf3);
-  if (udf4) payload.append("udf4", udf4);
-  if (udf5) payload.append("udf5", udf5);
-  if (udf6) payload.append("udf6", udf6);
-  if (udf7) payload.append("udf7", udf7);
-  return { payload, hash };
-};
-var verifyEasebuzzCallbackHash = (params, salt) => {
-  if (!params || !params.hash || !salt) return false;
-  const {
-    hash,
-    status,
-    udf10,
-    udf9,
-    udf8,
-    udf7,
-    udf6,
-    udf5,
-    udf4,
-    udf3,
-    udf2,
-    udf1,
-    email,
-    firstname,
-    productinfo,
-    amount,
-    txnid,
-    key
-  } = params;
-  const hashString = [
-    salt.trim(),
-    status ?? "",
-    udf10 ?? "",
-    udf9 ?? "",
-    udf8 ?? "",
-    udf7 ?? "",
-    udf6 ?? "",
-    udf5 ?? "",
-    udf4 ?? "",
-    udf3 ?? "",
-    udf2 ?? "",
-    udf1 ?? "",
-    email ?? "",
-    firstname ?? "",
-    productinfo ?? "",
-    amount ?? "",
-    txnid ?? "",
-    key ?? ""
-  ].join("|");
-  const calculatedHash = sha512(hashString);
+var decryptSabpaisaPayload = (encryptedText, authKey, authIV) => {
+  const trimmed = String(encryptedText || "").trim();
+  if (!trimmed) {
+    throw new Error("Encrypted payload is empty.");
+  }
+  const { algorithm, keyBuffer, ivBuffer } = getSabpaisaCipherSpec(authKey, authIV);
+  const tryDecrypt = (input, encoding) => {
+    const decipher = crypto3.createDecipheriv(algorithm, keyBuffer, ivBuffer);
+    let decrypted = decipher.update(input, encoding, "utf8");
+    decrypted += decipher.final("utf8");
+    return decrypted;
+  };
+  const normalizedBase64 = trimmed.replace(/ /g, "+");
   try {
-    return crypto3.timingSafeEqual(
-      Buffer.from(String(hash).toLowerCase()),
-      Buffer.from(calculatedHash.toLowerCase())
-    );
-  } catch {
-    return false;
+    return tryDecrypt(normalizedBase64, "base64");
+  } catch (base64Err) {
+    if (/^[0-9a-fA-F]+$/.test(trimmed) && trimmed.length >= 32 && trimmed.length % 32 === 0) {
+      return tryDecrypt(trimmed, "hex");
+    }
+    throw base64Err;
   }
 };
-var generateEasebuzzRetrieveHash = (params) => {
-  const sequence = [
-    params.key.trim(),
-    params.txnid.trim(),
-    params.salt.trim()
+var buildSabpaisaRequestPayload = (params) => {
+  const {
+    payerName,
+    payerEmail,
+    payerMobile,
+    clientTxnId,
+    amount,
+    callbackUrl,
+    config,
+    channelId = "W",
+    transDate = formatSabpaisaTransDate()
+  } = params;
+  const spFields = [
+    `payerName=${sanitizeFieldText(payerName, 60, "Customer")}`,
+    `payerEmail=${String(payerEmail || "").trim().toLowerCase()}`,
+    `payerMobile=${sanitizePhoneNumber(payerMobile)}`,
+    `clientTxnId=${String(clientTxnId || "").trim()}`,
+    `amount=${String(amount || "").trim()}`,
+    `clientCode=${config.clientCode}`,
+    `transUserName=${config.transUserName}`,
+    `transUserPassword=${config.transUserPassword}`,
+    `callbackUrl=${callbackUrl}`,
+    `channelId=${channelId}`,
+    `transDate=${transDate}`
   ];
-  return sha512(sequence.join("|"));
+  const plainText = spFields.join("&");
+  const encData = encryptSabpaisaPayload(plainText, config.authKey, config.authIV, "base64");
+  return {
+    gatewayUrl: getSabpaisaInitUrl(config.env),
+    clientCode: config.clientCode,
+    encData,
+    plainText
+  };
 };
-var getEasebuzzBaseUrl = (env) => {
-  return env === "prod" ? "https://pay.easebuzz.in" : "https://testpay.easebuzz.in";
+var buildSabpaisaStatusEnquiryPayload = (params) => {
+  const { clientTxnId, config } = params;
+  const plainText = `clientCode=${config.clientCode}&clientTxnId=${String(clientTxnId || "").trim()}`;
+  const statusTransEncData = encryptSabpaisaPayload(plainText, config.authKey, config.authIV, "base64");
+  return {
+    enquiryUrl: getSabpaisaEnquiryUrl(config.env),
+    clientCode: config.clientCode,
+    statusTransEncData
+  };
 };
-var getEasebuzzDashboardUrl = (env) => {
-  return env === "prod" ? "https://dashboard.easebuzz.in" : "https://testdashboard.easebuzz.in";
+var parseSabpaisaResponse = (decryptedText) => {
+  const parsed = {};
+  const pairs = String(decryptedText || "").split("&");
+  for (const pair of pairs) {
+    if (!pair) continue;
+    const eqIdx = pair.indexOf("=");
+    if (eqIdx <= 0) continue;
+    const key = pair.slice(0, eqIdx).trim();
+    const rawValue = pair.slice(eqIdx + 1);
+    let value = rawValue;
+    try {
+      value = decodeURIComponent(rawValue.replace(/\+/g, " "));
+    } catch {
+      value = rawValue;
+    }
+    parsed[key] = value.trim();
+  }
+  return parsed;
+};
+var isSabpaisaSuccess = (params) => {
+  if (!params) return false;
+  const code = String(params.statusCode || "").trim();
+  const statusText = String(params.status || "").trim().toUpperCase();
+  return code === "0000" || statusText === "SUCCESS";
+};
+var isSabpaisaFailure = (params) => {
+  if (!params) return false;
+  const code = String(params.statusCode || "").trim();
+  const statusText = String(params.status || "").trim().toUpperCase();
+  return code === "0300" || code === "0200" || ["FAILED", "FAILURE", "ABORTED", "CANCELLED", "USER_CANCELLED", "TIMEOUT"].includes(statusText);
 };
 
 // server/paymentAccess.ts
 function isPaidOrderForProduct(order, userId, productId) {
   return Boolean(
-    order && order.userId === userId && String(order.paymentStatus).toUpperCase() === "PAID" && order.paymentProvider === "Easebuzz" && Boolean(order.transactionId) && !["REFUNDED", "PARTIALLY_REFUNDED", "REVOKED", "CANCELLED", "FAILED"].includes(String(order.status).toUpperCase()) && order.deliveryStatus === "DELIVERED" && order.downloadStatus === "AVAILABLE" && Array.isArray(order.items) && order.items.some((item) => item.productId === productId)
+    order && order.userId === userId && String(order.paymentStatus).toUpperCase() === "PAID" && order.paymentProvider === "SabPaisa" && Boolean(order.transactionId) && !["REFUNDED", "PARTIALLY_REFUNDED", "REVOKED", "CANCELLED", "FAILED"].includes(String(order.status).toUpperCase()) && order.deliveryStatus === "DELIVERED" && order.downloadStatus === "AVAILABLE" && Array.isArray(order.items) && order.items.some((item) => item.productId === productId)
   );
 }
 async function findPaidPurchase(userId, productId, purchaseId, orderId) {
@@ -2632,18 +2721,17 @@ async function findPaidPurchase(userId, productId, purchaseId, orderId) {
   }
   return null;
 }
-function easebuzzRetrieveHash(key, txnid, salt) {
-  return generateEasebuzzRetrieveHash({ key, txnid, salt });
-}
-function matchesEasebuzzPaymentIdentity(data, order, merchantKey) {
-  const expectedAmount = Number(order.total);
-  const receivedAmount = Number(data?.amount);
+function matchesSabpaisaPaymentIdentity(data, order, clientCode) {
+  const expectedAmount = Number(order?.total);
+  const rawReceived = data?.paidAmount !== void 0 && data?.paidAmount !== "" && data?.paidAmount !== "null" ? data.paidAmount : data?.amount;
+  const receivedAmount = Number(rawReceived);
+  const expectedTxnId = order?.sabpaisaClientTxnId || order?.transactionId || order?.orderNumber || order?.id;
   return Boolean(
-    data && data.txnid === (order.easebuzzTxnId || order.transactionId || order.orderNumber || order.id) && (!data.key || data.key === merchantKey) && Number.isFinite(expectedAmount) && expectedAmount > 0 && Number.isFinite(receivedAmount) && receivedAmount > 0 && Math.round(expectedAmount * 100) === Math.round(receivedAmount * 100)
+    data && order && expectedTxnId && data.clientTxnId === expectedTxnId && (!data.clientCode || data.clientCode === clientCode) && Number.isFinite(expectedAmount) && expectedAmount > 0 && Number.isFinite(receivedAmount) && receivedAmount > 0 && Math.round(expectedAmount * 100) === Math.round(receivedAmount * 100)
   );
 }
-function matchesVerifiedEasebuzzPayment(data, order, merchantKey) {
-  return matchesEasebuzzPaymentIdentity(data, order, merchantKey) && String(data.status).toLowerCase() === "success";
+function matchesVerifiedSabpaisaPayment(data, order, clientCode) {
+  return matchesSabpaisaPaymentIdentity(data, order, clientCode) && isSabpaisaSuccess(data);
 }
 
 // server/purchaseEmail.ts
@@ -2880,13 +2968,7 @@ async function sendPurchaseConfirmationEmail(order, links, options = {}) {
 
 // server/app.ts
 runServerSeed().catch((err) => console.warn("Startup seed error:", err));
-var EASEBUZZ_KEY = (process.env.EASEBUZZ_KEY || "").trim();
-var EASEBUZZ_SALT = (process.env.EASEBUZZ_SALT || "").trim();
-var rawEasebuzzEnv = (process.env.EASEBUZZ_ENV || "test").trim().toLowerCase();
-var EASEBUZZ_ENV = rawEasebuzzEnv.startsWith("prod") || rawEasebuzzEnv === "live" ? "prod" : "test";
 var CRON_SECRET = process.env.CRON_SECRET || "";
-var EASEBUZZ_BASE_URL = getEasebuzzBaseUrl(EASEBUZZ_ENV);
-var EASEBUZZ_DASHBOARD_URL = getEasebuzzDashboardUrl(EASEBUZZ_ENV);
 var getConfiguredAppUrl = () => {
   if (process.env.APP_URL) {
     try {
@@ -3057,6 +3139,60 @@ app.post("/api/newsletter/subscribe", authRateLimiter, async (req, res) => {
   }
 });
 app.use("/api/admin", requireAdmin, adminRouter);
+var getSessionCookieOptions = (req, maxAge = 7 * 24 * 60 * 60 * 1e3) => {
+  const isHttps = process.env.NODE_ENV === "production" || req.secure || req.headers["x-forwarded-proto"] === "https";
+  return {
+    httpOnly: true,
+    secure: isHttps,
+    sameSite: isHttps ? "none" : "lax",
+    ...isHttps ? { partitioned: true } : {},
+    path: "/",
+    maxAge
+  };
+};
+app.post("/api/auth/guest-checkout", authRateLimiter, async (req, res) => {
+  try {
+    const parsed = z2.object({
+      name: z2.string().trim().min(2, "Please enter your full name (at least 2 characters).").max(100),
+      email: z2.string().trim().email("Please enter a valid email address.").max(254),
+      mobile: z2.string().trim().min(10, "Please enter a valid 10-digit Indian mobile number.").max(20)
+    }).safeParse(req.body);
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0]?.message || "Please enter a valid name, email, and 10-digit mobile number.";
+      return res.status(400).json({ success: false, message: firstIssue });
+    }
+    let existingUserId;
+    const existingSid = req.cookies?.sid;
+    if (existingSid) {
+      const existingSession = await AuthServiceServer.verifyOpaqueSession(existingSid);
+      if (existingSession?.userId) {
+        existingUserId = existingSession.userId;
+      }
+    }
+    const result = await AuthServiceServer.createOrUpdateGuestCustomer({
+      name: parsed.data.name,
+      email: parsed.data.email,
+      mobile: parsed.data.mobile,
+      existingUserId
+    });
+    if (!result.success || !result.user) {
+      return res.status(400).json(result);
+    }
+    const guestTtlMs = 90 * 24 * 60 * 60 * 1e3;
+    const rawToken = await AuthServiceServer.createOpaqueSession(
+      result.user.id,
+      result.user.email,
+      result.user.username,
+      req.ip,
+      req.headers["user-agent"],
+      guestTtlMs
+    );
+    res.cookie("sid", rawToken, getSessionCookieOptions(req, guestTtlMs));
+    res.json({ success: true, message: result.message, user: result.user });
+  } catch {
+    res.status(500).json({ success: false, message: "Could not prepare checkout session. Please try again." });
+  }
+});
 app.post("/api/auth/register", authRateLimiter, async (req, res) => {
   try {
     const { mobile, email, password, confirmPassword, name } = req.body;
@@ -3071,13 +3207,7 @@ app.post("/api/auth/register", authRateLimiter, async (req, res) => {
       req.ip,
       req.headers["user-agent"]
     );
-    res.cookie("sid", rawToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production" || req.secure,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 7 * 24 * 60 * 60 * 1e3
-    });
+    res.cookie("sid", rawToken, getSessionCookieOptions(req));
     res.status(201).json({ success: true, message: result.message, user: result.user });
   } catch (err) {
     res.status(500).json({ success: false, message: "Registration failed." });
@@ -3097,13 +3227,7 @@ app.post("/api/auth/login", authRateLimiter, async (req, res) => {
       req.ip,
       req.headers["user-agent"]
     );
-    res.cookie("sid", rawToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production" || req.secure,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 7 * 24 * 60 * 60 * 1e3
-    });
+    res.cookie("sid", rawToken, getSessionCookieOptions(req));
     res.json({ success: true, message: "Login successful.", user: result.user });
   } catch (err) {
     res.status(500).json({ success: false, message: "Invalid login credentials." });
@@ -3135,10 +3259,10 @@ app.post("/api/auth/logout", async (req, res) => {
     if (sid) {
       await AuthServiceServer.destroyOpaqueSession(sid);
     }
-    res.clearCookie("sid", { path: "/" });
+    res.clearCookie("sid", getSessionCookieOptions(req, 0));
     res.json({ success: true, message: "Logged out successfully." });
   } catch {
-    res.clearCookie("sid", { path: "/" });
+    res.clearCookie("sid", getSessionCookieOptions(req, 0));
     res.json({ success: true, message: "Logged out successfully." });
   }
 });
@@ -3247,7 +3371,7 @@ app.get("/api/orders/:orderId/invoice", requireAuth, async (req, res) => {
   try {
     const order = await FirebaseRtdb.getUserOrderById(req.userId, req.params.orderId);
     if (!order) return res.status(404).send("Order not found.");
-    if (String(order.paymentStatus).toUpperCase() !== "PAID" || order.paymentProvider !== "Easebuzz" || !order.transactionId) {
+    if (String(order.paymentStatus).toUpperCase() !== "PAID" || order.paymentProvider !== "SabPaisa" || !order.transactionId) {
       return res.status(403).send("A verified paid order is required for an invoice.");
     }
     const invoice = await buildInvoicePdf(order);
@@ -3396,12 +3520,13 @@ var handleOrderCreation = async (req, res) => {
 };
 app.post("/api/orders/create", requireAuth, handleOrderCreation);
 app.post("/api/user/orders", requireAuth, handleOrderCreation);
-app.post("/api/payments/easebuzz/initiate", requireAuth, async (req, res) => {
+app.post("/api/payments/sabpaisa/initiate", requireAuth, async (req, res) => {
   try {
     const { orderId, agreeTerms } = req.body;
     const userId = req.userId;
-    if (!EASEBUZZ_KEY || !EASEBUZZ_SALT) {
-      return res.status(503).json({ success: false, message: "Easebuzz payment gateway is not configured yet." });
+    const spConfig = getSabpaisaConfigFromEnv();
+    if (!isSabpaisaConfigured(spConfig)) {
+      return res.status(503).json({ success: false, message: "SabPaisa payment gateway is not configured yet." });
     }
     if (!orderId) {
       return res.status(400).json({ success: false, message: "Order ID is required." });
@@ -3419,7 +3544,7 @@ app.post("/api/payments/easebuzz/initiate", requireAuth, async (req, res) => {
     if (String(order.paymentStatus).toUpperCase() === "PAID" || ["REFUNDED", "REVOKED", "CANCELLED"].includes(String(order.status).toUpperCase()) || order.deliveryStatus === "REVOKED") {
       return res.status(400).json({ success: false, message: "This order cannot be paid again." });
     }
-    if (order.easebuzzAccessKey || order.easebuzzTxnId || order.transactionId) {
+    if (order.sabpaisaClientTxnId || order.transactionId) {
       return res.status(409).json({
         success: false,
         message: "Payment was already started for this order. Verify its status before starting a new checkout."
@@ -3430,92 +3555,67 @@ app.post("/api/payments/easebuzz/initiate", requireAuth, async (req, res) => {
     if (!phone || phone.length !== 10) {
       return res.status(400).json({ success: false, message: "Valid 10-digit mobile number is required for payment." });
     }
-    const amountObj = formatEasebuzzAmount(order.total ?? order.amount ?? 0);
+    const amountObj = formatSabpaisaAmount(order.total ?? order.amount ?? 0);
     if (!amountObj.valid) {
       return res.status(400).json({ success: false, message: "Invalid order amount. Amount must be a positive number." });
     }
     const amount = amountObj.formatted;
-    const txnid = `${order.orderNumber || "ORD"}_${Date.now()}`.replace(/[^a-zA-Z0-9_-]/g, "").substring(0, 35);
-    const rawFirstname = order.customer?.fullName || order.customerName || "Customer";
-    const firstname = sanitizeFieldText(String(rawFirstname).trim().split(" ")[0].replace(/[^a-zA-Z0-9]/g, ""), 50, "Customer");
+    const clientTxnId = `${order.orderNumber || "ORD"}_${Date.now()}`.replace(/[^a-zA-Z0-9_-]/g, "").substring(0, 35);
+    const rawName = order.customer?.fullName || order.customerName || "Customer";
+    const payerName = sanitizeFieldText(String(rawName), 60, "Customer");
     const email = String(order.customer?.email || order.customerEmail || req.userEmail || "").trim().toLowerCase();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!email || !emailRegex.test(email)) {
       return res.status(400).json({ success: false, message: "A valid customer email is required for payment." });
     }
-    const productinfo = "FFDigital Products";
     const initiatedAt = (/* @__PURE__ */ new Date()).toISOString();
     const buyerIp = getPaymentRequestIp(req);
     const baseAppUrl = getHostUrl(req);
-    const surl = `${baseAppUrl}/api/payments/easebuzz/callback`;
-    const furl = `${baseAppUrl}/api/payments/easebuzz/callback`;
-    const { payload } = buildEasebuzzInitiatePayload({
-      key: EASEBUZZ_KEY,
-      salt: EASEBUZZ_SALT,
-      txnid,
+    const callbackUrl = `${baseAppUrl}/api/payments/sabpaisa/callback`;
+    const { gatewayUrl, clientCode, encData } = buildSabpaisaRequestPayload({
+      payerName,
+      payerEmail: email,
+      payerMobile: phone,
+      clientTxnId,
       amount,
-      productinfo,
-      firstname,
-      email,
-      phone,
-      surl,
-      furl,
-      udf1: "",
-      udf2: "",
-      udf3: "",
-      udf4: "",
-      udf5: "",
-      udf6: "",
-      udf7: ""
+      callbackUrl,
+      config: spConfig
     });
-    const ebzResponse = await fetch(`${EASEBUZZ_BASE_URL}/payment/initiateLink`, {
-      method: "POST",
-      signal: AbortSignal.timeout(1e4),
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "Accept": "application/json"
-      },
-      body: payload.toString()
+    order.customer = { ...order.customer, country: "India" };
+    order.paymentInitiatedAt = initiatedAt;
+    order.paymentInitiationIp = buyerIp || null;
+    order.termsAccepted = true;
+    order.termsAcceptedAt = initiatedAt;
+    order.termsAcceptedPolicies = ["terms", "refund", "privacy"];
+    order.termsDocumentUrl = `${baseAppUrl}/terms`;
+    order.transactionId = clientTxnId;
+    order.sabpaisaClientTxnId = clientTxnId;
+    order.paymentProvider = "SabPaisa";
+    order.status = "PENDING_PAYMENT";
+    order.paymentStatus = "PENDING";
+    await FirebaseRtdb.saveGlobalOrder(order);
+    await AuditLogger.log({
+      requestId: generateRequestId(),
+      userId,
+      orderId: order.id,
+      eventType: "SABPAISA_INITIATED",
+      eventStatus: "PENDING",
+      source: "API",
+      metadata: { clientTxnId, amount, environment: spConfig.env },
+      ip: buyerIp || req.ip,
+      userAgent: req.headers["user-agent"]
+    }).catch(() => void 0);
+    return res.json({
+      success: true,
+      gatewayUrl,
+      clientCode,
+      encData,
+      environment: spConfig.env,
+      orderId: order.id,
+      clientTxnId
     });
-    const responseText = await ebzResponse.text();
-    let ebzData = null;
-    try {
-      ebzData = JSON.parse(responseText);
-    } catch {
-      return res.status(502).json({ success: false, message: "Invalid response from Easebuzz payment gateway." });
-    }
-    if (ebzData && ebzData.status === 1 && ebzData.data) {
-      order.customer = { ...order.customer, country: "India" };
-      order.paymentInitiatedAt = initiatedAt;
-      order.paymentInitiationIp = buyerIp || null;
-      order.termsAccepted = true;
-      order.termsAcceptedAt = initiatedAt;
-      order.termsAcceptedPolicies = ["terms", "refund", "privacy"];
-      order.termsDocumentUrl = `${baseAppUrl}/terms`;
-      order.easebuzzProductInfo = productinfo;
-      order.transactionId = txnid;
-      order.easebuzzTxnId = txnid;
-      order.easebuzzAccessKey = ebzData.data;
-      order.status = "PENDING_PAYMENT";
-      order.paymentStatus = "PENDING";
-      await FirebaseRtdb.saveGlobalOrder(order);
-      return res.json({
-        success: true,
-        accessKey: ebzData.data,
-        merchantKey: EASEBUZZ_KEY,
-        environment: EASEBUZZ_ENV,
-        orderId: order.id,
-        txnid
-      });
-    } else {
-      let rawMsg = typeof ebzData?.data === "string" ? ebzData.data : ebzData?.error_desc || ebzData?.message || "Failed to initiate Easebuzz payment.";
-      if (EASEBUZZ_KEY) rawMsg = rawMsg.replaceAll(EASEBUZZ_KEY, "[KEY]");
-      if (EASEBUZZ_SALT) rawMsg = rawMsg.replaceAll(EASEBUZZ_SALT, "[SALT]");
-      console.error("[Easebuzz Gateway Error]:", typeof ebzData === "object" ? { status: ebzData?.status, error: rawMsg } : ebzData);
-      return res.status(400).json({ success: false, message: rawMsg });
-    }
   } catch (err) {
-    return res.status(500).json({ success: false, message: "Easebuzz payment initiation failed." });
+    return res.status(500).json({ success: false, message: "SabPaisa payment initiation failed." });
   }
 });
 var fulfillPaidOrder = async (order) => {
@@ -3661,15 +3761,15 @@ var sendPurchaseEmailSafely = async (order) => {
     }
   }
 };
-async function completeVerifiedEasebuzzOrder(orderId, easebuzzId, source) {
+async function completeVerifiedSabpaisaOrder(orderId, sabpaisaTxnId, source, bankTxnId) {
   const order = await FirebaseRtdb.getGlobalOrder(orderId);
   if (!order) return { success: false, message: "Order not found." };
   if (["REFUNDED", "REVOKED", "CANCELLED"].includes(String(order.status).toUpperCase()) || order.deliveryStatus === "REVOKED") {
     return { success: false, status: "REVOKED", orderId, message: "Order access has been revoked." };
   }
   if (String(order.paymentStatus).toUpperCase() === "PAID") {
-    if (order.paymentProvider !== "Easebuzz" || !order.transactionId) {
-      return { success: false, status: "PENDING", orderId, message: "Payment must be verified with Easebuzz." };
+    if (order.paymentProvider !== "SabPaisa" || !order.transactionId) {
+      return { success: false, status: "PENDING", orderId, message: "Payment must be verified with SabPaisa." };
     }
     const needsInvoiceMetadata = !order.invoiceNumber || !order.paymentVerifiedAt;
     order.invoiceNumber ||= `INV-${order.id}`;
@@ -3684,9 +3784,11 @@ async function completeVerifiedEasebuzzOrder(orderId, easebuzzId, source) {
     order.downloadStatus = "UNAVAILABLE";
     order.paymentVerifiedAt = now;
     order.invoiceNumber ||= `INV-${order.id}`;
-    order.transactionId = easebuzzId;
-    order.paymentId = easebuzzId;
-    order.paymentProvider = "Easebuzz";
+    order.transactionId = sabpaisaTxnId;
+    order.sabpaisaTxnId = sabpaisaTxnId;
+    if (bankTxnId && bankTxnId !== "null") order.sabpaisaBankTxnId = bankTxnId;
+    order.paymentId = sabpaisaTxnId;
+    order.paymentProvider = "SabPaisa";
     order.updatedAt = now;
     await FirebaseRtdb.saveGlobalOrder(order);
     try {
@@ -3694,10 +3796,10 @@ async function completeVerifiedEasebuzzOrder(orderId, easebuzzId, source) {
         requestId: generateRequestId(),
         userId: order.userId,
         orderId: order.id,
-        eventType: "PAYMENT_VERIFICATION_SUCCESS",
+        eventType: "SABPAISA_VERIFICATION_SUCCESS",
         eventStatus: "SUCCESS",
         source,
-        metadata: { easebuzzId, amount: Number(order.total).toFixed(2) }
+        metadata: { sabpaisaTxnId, amount: Number(order.total).toFixed(2) }
       });
     } catch (error) {
       console.error("Payment audit log needs repair:", order.id, error);
@@ -3716,9 +3818,10 @@ async function completeVerifiedEasebuzzOrder(orderId, easebuzzId, source) {
     message: order.deliveryStatus === "DELIVERED" ? "Payment confirmed." : "Payment confirmed. Delivery is still being prepared."
   };
 }
-async function verifyAndSyncEasebuzzOrder(orderIdOrTxnId, source = "EASEBUZZ_RECONCILE") {
-  if (!EASEBUZZ_KEY || !EASEBUZZ_SALT) {
-    return { success: false, message: "Easebuzz payment gateway is not configured yet." };
+async function verifyAndSyncSabpaisaOrder(orderIdOrTxnId, source = "SABPAISA_RECONCILE") {
+  const spConfig = getSabpaisaConfigFromEnv();
+  if (!isSabpaisaConfigured(spConfig)) {
+    return { success: false, message: "SabPaisa payment gateway is not configured yet." };
   }
   const globalOrder = await FirebaseRtdb.getGlobalOrder(orderIdOrTxnId);
   if (!globalOrder) {
@@ -3728,23 +3831,22 @@ async function verifyAndSyncEasebuzzOrder(orderIdOrTxnId, source = "EASEBUZZ_REC
     return { success: false, status: "REVOKED", orderId: globalOrder.id, message: "Order access has been revoked." };
   }
   if (String(globalOrder.paymentStatus).toUpperCase() === "PAID") {
-    return completeVerifiedEasebuzzOrder(globalOrder.id, globalOrder.transactionId, source);
+    return completeVerifiedSabpaisaOrder(globalOrder.id, globalOrder.transactionId, source);
   }
-  const txnid = globalOrder.easebuzzTxnId || globalOrder.transactionId || globalOrder.orderNumber || globalOrder.id;
-  const transHash = easebuzzRetrieveHash(EASEBUZZ_KEY, txnid, EASEBUZZ_SALT);
-  const transFormData = new URLSearchParams();
-  transFormData.append("key", EASEBUZZ_KEY);
-  transFormData.append("txnid", txnid);
-  transFormData.append("hash", transHash);
+  const clientTxnId = globalOrder.sabpaisaClientTxnId || globalOrder.transactionId || globalOrder.orderNumber || globalOrder.id;
+  const { enquiryUrl, clientCode, statusTransEncData } = buildSabpaisaStatusEnquiryPayload({
+    clientTxnId,
+    config: spConfig
+  });
   let verifyRes;
   try {
-    verifyRes = await fetch(`${EASEBUZZ_DASHBOARD_URL}/transaction/v2/retrieve`, {
+    verifyRes = await fetch(enquiryUrl, {
       method: "POST",
       headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
+        "Content-Type": "application/json",
         "Accept": "application/json"
       },
-      body: transFormData.toString(),
+      body: JSON.stringify({ clientCode, statusTransEncData }),
       signal: AbortSignal.timeout(1e4)
     });
   } catch {
@@ -3759,54 +3861,75 @@ async function verifyAndSyncEasebuzzOrder(orderIdOrTxnId, source = "EASEBUZZ_REC
   } catch {
     return { success: false, status: "PENDING", orderId: globalOrder.id, retryable: true, message: "Payment gateway response could not be verified. Please retry." };
   }
-  const payment = verifyData?.data;
-  if (Number(verifyData?.status) !== 1 || !matchesEasebuzzPaymentIdentity(payment, globalOrder, EASEBUZZ_KEY)) {
+  const encryptedStatusPayload = String(verifyData?.statusResponseData || verifyData?.encResponse || "").trim();
+  if (!encryptedStatusPayload) {
     return { success: false, status: "PENDING", orderId: globalOrder.id, message: "Payment has not been verified for this order." };
   }
-  const gatewayStatus = String(payment.status || "").toLowerCase();
-  if (["failure", "failed", "usercancelled", "cancelled"].includes(gatewayStatus)) {
+  let payment;
+  try {
+    const decryptedText = decryptSabpaisaPayload(encryptedStatusPayload, spConfig.authKey, spConfig.authIV);
+    payment = parseSabpaisaResponse(decryptedText);
+  } catch {
+    return { success: false, status: "PENDING", orderId: globalOrder.id, message: "Payment gateway response could not be decrypted." };
+  }
+  if (!matchesSabpaisaPaymentIdentity(payment, globalOrder, spConfig.clientCode)) {
+    return { success: false, status: "PENDING", orderId: globalOrder.id, message: "Payment has not been verified for this order." };
+  }
+  if (isSabpaisaFailure(payment)) {
     const latestOrder = await FirebaseRtdb.getGlobalOrder(globalOrder.id);
-    if (latestOrder?.paymentStatus === "PAID" && latestOrder.paymentProvider === "Easebuzz" && latestOrder.transactionId) {
-      return verifyAndSyncEasebuzzOrder(globalOrder.id, source);
+    if (latestOrder?.paymentStatus === "PAID" && latestOrder.paymentProvider === "SabPaisa" && latestOrder.transactionId) {
+      return verifyAndSyncSabpaisaOrder(globalOrder.id, source);
     }
-    return { success: false, status: "FAILED", orderId: globalOrder.id, message: "Easebuzz reported that this payment failed." };
+    return { success: false, status: "FAILED", orderId: globalOrder.id, message: "SabPaisa reported that this payment failed." };
   }
-  if (!matchesVerifiedEasebuzzPayment(payment, globalOrder, EASEBUZZ_KEY)) {
-    return { success: false, status: "PENDING", orderId: globalOrder.id, message: "Payment is still pending at Easebuzz." };
+  if (!matchesVerifiedSabpaisaPayment(payment, globalOrder, spConfig.clientCode)) {
+    return { success: false, status: "PENDING", orderId: globalOrder.id, message: "Payment is still pending at SabPaisa." };
   }
-  return completeVerifiedEasebuzzOrder(globalOrder.id, payment.easepayid || payment.easebuzz_id || payment.transaction_id || txnid, source);
+  return completeVerifiedSabpaisaOrder(
+    globalOrder.id,
+    payment.sabpaisaTxnId && payment.sabpaisaTxnId !== "null" ? payment.sabpaisaTxnId : clientTxnId,
+    source,
+    payment.bankTxnId
+  );
 }
-var notificationMatchesOrder = (params, order) => Boolean(order && params.key === EASEBUZZ_KEY && params.txnid === order.easebuzzTxnId && Number.isFinite(Number(params.amount)) && Number.isFinite(Number(order.total)) && Math.round(Number(params.amount) * 100) === Math.round(Number(order.total) * 100) && String(params.email || "").trim().toLowerCase() === String(order.customer?.email || order.customerEmail || "").trim().toLowerCase() && (!order.easebuzzProductInfo || params.productinfo === order.easebuzzProductInfo));
-var isFailedEasebuzzStatus = (status) => ["failure", "failed", "usercancelled", "cancelled"].includes(String(status || "").toLowerCase());
-async function processSignedEasebuzzNotification(params, order, source) {
-  if (String(params.status).toLowerCase() === "success") {
-    return completeVerifiedEasebuzzOrder(
-      // The reverse hash authenticates txnid, but not easepayid. Do not store
-      // an unsigned gateway receipt field as the payment identity.
-      order.id,
-      params.txnid,
-      source
-    );
+var notificationMatchesOrder = (params, order, expectedClientCode) => {
+  if (!matchesSabpaisaPaymentIdentity(params, order, expectedClientCode)) return false;
+  const orderEmail = String(order.customer?.email || order.customerEmail || "").trim().toLowerCase();
+  const payloadEmail = String(params.payerEmail || "").trim().toLowerCase();
+  if (payloadEmail && payloadEmail !== "null" && orderEmail && payloadEmail !== orderEmail) {
+    return false;
   }
-  if (isFailedEasebuzzStatus(params.status)) {
+  return true;
+};
+async function processSignedSabpaisaNotification(params, order, source) {
+  if (isSabpaisaSuccess(params)) {
+    const txnRef = params.sabpaisaTxnId && params.sabpaisaTxnId !== "null" ? params.sabpaisaTxnId : params.clientTxnId || order.sabpaisaClientTxnId || order.id;
+    return completeVerifiedSabpaisaOrder(order.id, txnRef, source, params.bankTxnId);
+  }
+  if (isSabpaisaFailure(params)) {
     const latest = await FirebaseRtdb.getGlobalOrder(order.id);
-    if (latest?.paymentStatus === "PAID" && latest.paymentProvider === "Easebuzz" && latest.transactionId) {
-      return completeVerifiedEasebuzzOrder(order.id, latest.transactionId, source);
+    if (latest?.paymentStatus === "PAID" && latest.paymentProvider === "SabPaisa" && latest.transactionId) {
+      return completeVerifiedSabpaisaOrder(order.id, latest.transactionId, source);
     }
-    return { success: false, status: "FAILED", orderId: order.id, message: "Easebuzz reported that this payment failed." };
+    return { success: false, status: "FAILED", orderId: order.id, message: "SabPaisa reported that this payment failed." };
   }
-  return verifyAndSyncEasebuzzOrder(order.id, source);
+  return verifyAndSyncSabpaisaOrder(order.id, source);
 }
-var recordPaymentNotification = async (req, order, source) => {
+var recordPaymentNotification = async (req, order, params, source) => {
   try {
     await AuditLogger.log({
       requestId: generateRequestId(),
       userId: order.userId,
       orderId: order.id,
-      eventType: source === "EASEBUZZ_WEBHOOK" ? "WEBHOOK_RECEIVED" : "EASEBUZZ_CALLBACK_RECEIVED",
+      eventType: source === "SABPAISA_WEBHOOK" ? "WEBHOOK_RECEIVED" : "SABPAISA_CALLBACK_RECEIVED",
       eventStatus: "PENDING",
       source,
-      metadata: { txnid: req.body.txnid, gatewayStatus: String(req.body.status || "").slice(0, 40) },
+      metadata: {
+        clientTxnId: params.clientTxnId,
+        sabpaisaTxnId: params.sabpaisaTxnId,
+        statusCode: params.statusCode,
+        gatewayStatus: String(params.status || "").slice(0, 40)
+      },
       ip: getPaymentRequestIp(req),
       userAgent: req.headers["user-agent"]
     });
@@ -3814,87 +3937,89 @@ var recordPaymentNotification = async (req, order, source) => {
     console.error("Payment notification audit could not be saved:", order.id, error);
   }
 };
-app.post("/api/payments/easebuzz/popup-response", requireAuth, async (req, res) => {
-  try {
-    if (!EASEBUZZ_KEY || !EASEBUZZ_SALT) {
-      return res.status(503).json({ success: false, status: "PENDING" });
-    }
-    const params = req.body;
-    if (!params || typeof params.txnid !== "string" || typeof params.status !== "string" || !verifyEasebuzzCallbackHash(params, EASEBUZZ_SALT)) {
-      return res.status(400).json({ success: false, status: "PENDING" });
-    }
-    const order = await FirebaseRtdb.getGlobalOrder(params.txnid);
-    if (!order || order.userId !== req.userId || !notificationMatchesOrder(params, order)) {
-      return res.status(400).json({ success: false, status: "PENDING" });
-    }
-    await recordPaymentNotification(req, order, "EASEBUZZ_POPUP");
-    const result = await processSignedEasebuzzNotification(params, order, "EASEBUZZ_POPUP");
-    return res.status(result.retryable ? 503 : 200).json({ success: result.success, status: result.status || "PENDING" });
-  } catch (error) {
-    console.error("Easebuzz popup response processing failed:", error);
-    return res.status(503).json({ success: false, status: "PENDING" });
-  }
-});
-app.post("/api/payments/easebuzz/callback", async (req, res) => {
+var handleSabpaisaCallback = async (req, res) => {
   let verifiedOrderId;
   try {
-    if (!EASEBUZZ_KEY || !EASEBUZZ_SALT) {
-      return res.status(503).send("Easebuzz payment gateway is not configured yet.");
+    const spConfig = getSabpaisaConfigFromEnv();
+    if (!isSabpaisaConfigured(spConfig)) {
+      return res.status(503).send("SabPaisa payment gateway is not configured yet.");
     }
-    const params = req.body;
-    if (!params || typeof params.txnid !== "string" || typeof params.status !== "string" || !verifyEasebuzzCallbackHash(params, EASEBUZZ_SALT)) {
-      return res.status(400).send("Invalid signature");
+    const encResponse = String(req.body?.encResponse || req.query?.encResponse || "").trim();
+    if (!encResponse) {
+      return res.status(400).send("Missing encrypted payment response.");
     }
-    const txnid = params.txnid;
-    const globalOrder = await FirebaseRtdb.getGlobalOrder(txnid);
-    if (!notificationMatchesOrder(params, globalOrder)) {
+    let params;
+    try {
+      const decryptedText = decryptSabpaisaPayload(encResponse, spConfig.authKey, spConfig.authIV);
+      params = parseSabpaisaResponse(decryptedText);
+    } catch {
+      return res.status(400).send("Invalid encrypted signature");
+    }
+    if (!params.clientTxnId) {
+      return res.status(400).send("Invalid payment response payload");
+    }
+    const globalOrder = await FirebaseRtdb.getGlobalOrder(params.clientTxnId);
+    if (!notificationMatchesOrder(params, globalOrder, spConfig.clientCode)) {
       return res.status(400).send("Payment notification does not match an order");
     }
     verifiedOrderId = globalOrder.id;
     const baseAppUrl = getHostUrl(req);
-    await recordPaymentNotification(req, globalOrder, "EASEBUZZ_CALLBACK");
-    const syncResult = await processSignedEasebuzzNotification(params, globalOrder, "EASEBUZZ_CALLBACK");
+    await recordPaymentNotification(req, globalOrder, params, "SABPAISA_CALLBACK");
+    const syncResult = await processSignedSabpaisaNotification(params, globalOrder, "SABPAISA_CALLBACK");
     if (syncResult.success) {
-      return res.redirect(`${baseAppUrl}/checkout?status=success&orderId=${globalOrder.id}`);
+      return res.redirect(`${baseAppUrl}/checkout?status=success&orderId=${encodeURIComponent(globalOrder.id)}`);
     }
     if (syncResult.status === "FAILED") {
-      return res.redirect(`${baseAppUrl}/checkout?status=failed&orderId=${globalOrder.id}`);
+      return res.redirect(`${baseAppUrl}/checkout?status=failed&orderId=${encodeURIComponent(globalOrder.id)}`);
     }
-    return res.redirect(`${baseAppUrl}/checkout?status=pending&orderId=${globalOrder.id}`);
+    return res.redirect(`${baseAppUrl}/checkout?status=pending&orderId=${encodeURIComponent(globalOrder.id)}`);
   } catch (err) {
-    console.error("Easebuzz callback processing failed:", err);
+    console.error("SabPaisa callback processing failed:", err);
     if (verifiedOrderId) {
       return res.redirect(`${getHostUrl(req)}/checkout?status=pending&orderId=${encodeURIComponent(verifiedOrderId)}`);
     }
     return res.status(503).send("Payment callback could not be processed.");
   }
-});
-app.post("/api/payments/easebuzz/webhook", async (req, res) => {
+};
+app.post("/api/payments/sabpaisa/callback", handleSabpaisaCallback);
+app.get("/api/payments/sabpaisa/callback", handleSabpaisaCallback);
+app.post("/api/payments/sabpaisa/webhook", async (req, res) => {
   res.set("Cache-Control", "no-store");
   try {
-    if (!EASEBUZZ_KEY || !EASEBUZZ_SALT) {
+    const spConfig = getSabpaisaConfigFromEnv();
+    if (!isSabpaisaConfigured(spConfig)) {
       return res.status(503).json({ success: false, message: "Payment gateway is not configured." });
     }
-    const params = req.body;
-    if (!params || typeof params !== "object" || typeof params.txnid !== "string" || typeof params.key !== "string" || params.key !== EASEBUZZ_KEY || !verifyEasebuzzCallbackHash(params, EASEBUZZ_SALT)) {
+    const encResponse = String(req.body?.encResponse || req.body?.statusResponseData || "").trim();
+    if (!encResponse) {
       return res.status(400).json({ success: false, message: "Invalid payment notification." });
     }
-    const order = await FirebaseRtdb.getGlobalOrder(params.txnid);
-    if (!notificationMatchesOrder(params, order)) {
+    let params;
+    try {
+      const decryptedText = decryptSabpaisaPayload(encResponse, spConfig.authKey, spConfig.authIV);
+      params = parseSabpaisaResponse(decryptedText);
+    } catch {
+      return res.status(400).json({ success: false, message: "Invalid payment notification." });
+    }
+    if (!params.clientTxnId) {
+      return res.status(400).json({ success: false, message: "Invalid payment notification." });
+    }
+    const order = await FirebaseRtdb.getGlobalOrder(params.clientTxnId);
+    if (!notificationMatchesOrder(params, order, spConfig.clientCode)) {
       return res.status(400).json({ success: false, message: "Payment notification does not match an order." });
     }
-    await recordPaymentNotification(req, order, "EASEBUZZ_WEBHOOK");
-    const result = await processSignedEasebuzzNotification(params, order, "EASEBUZZ_WEBHOOK");
+    await recordPaymentNotification(req, order, params, "SABPAISA_WEBHOOK");
+    const result = await processSignedSabpaisaNotification(params, order, "SABPAISA_WEBHOOK");
     if (result.retryable) {
       return res.status(503).json({ success: false, status: "PENDING" });
     }
     return res.json({ success: true, status: result.status || "PENDING" });
   } catch (error) {
-    console.error("Easebuzz webhook processing failed:", error);
+    console.error("SabPaisa webhook processing failed:", error);
     return res.status(503).json({ success: false, message: "Payment notification could not be processed." });
   }
 });
-app.post("/api/payments/easebuzz/reconcile/:orderId", async (req, res) => {
+app.post("/api/payments/sabpaisa/reconcile/:orderId", async (req, res) => {
   try {
     const orderId = req.params.orderId;
     const cronHeader = req.headers["x-cron-secret"] || req.headers["authorization"]?.replace("Bearer ", "");
@@ -3918,7 +4043,7 @@ app.post("/api/payments/easebuzz/reconcile/:orderId", async (req, res) => {
         return res.status(403).json({ success: false, message: "Access denied." });
       }
     }
-    const result = await verifyAndSyncEasebuzzOrder(orderId);
+    const result = await verifyAndSyncSabpaisaOrder(orderId);
     res.set("Cache-Control", "private, no-store, max-age=0");
     res.json(result);
   } catch (err) {
@@ -3935,14 +4060,14 @@ var reconcileCron = async (req, res) => {
     const tenMinsAgo = Date.now() - 10 * 60 * 1e3;
     const reconciliationOrders = allOrders.filter((order) => {
       const paymentStatus = String(order.paymentStatus).toUpperCase();
-      const isStuckPayment = Boolean(order.easebuzzTxnId) && (order.status === "PENDING_PAYMENT" || paymentStatus === "PENDING") && new Date(order.updatedAt || order.createdAt || order.date || 0).getTime() < tenMinsAgo;
+      const isStuckPayment = Boolean(order.sabpaisaClientTxnId) && (order.status === "PENDING_PAYMENT" || paymentStatus === "PENDING") && new Date(order.updatedAt || order.createdAt || order.date || 0).getTime() < tenMinsAgo;
       const lastEmailAttempt = new Date(order.emailDelivery?.lastAttemptAt || 0).getTime();
       const needsEmailRetry = paymentStatus === "PAID" && (order.emailDelivery?.status !== "sent" || !order.fulfilledAt || !order.deliveredAt) && lastEmailAttempt < tenMinsAgo;
       return isStuckPayment || needsEmailRetry;
     }).slice(0, 20);
     const results = [];
     for (const ord of reconciliationOrders) {
-      const resSync = await verifyAndSyncEasebuzzOrder(ord.id);
+      const resSync = await verifyAndSyncSabpaisaOrder(ord.id);
       results.push({ orderId: ord.id, ...resSync });
     }
     res.json({ success: true, reconciledCount: results.length, results });
@@ -3950,8 +4075,8 @@ var reconcileCron = async (req, res) => {
     res.status(500).json({ success: false, message: err.message || "Cron reconciliation failed." });
   }
 };
-app.get("/api/payments/easebuzz/reconcile-cron", reconcileCron);
-app.post("/api/payments/easebuzz/reconcile-cron", reconcileCron);
+app.get("/api/payments/sabpaisa/reconcile-cron", reconcileCron);
+app.post("/api/payments/sabpaisa/reconcile-cron", reconcileCron);
 app.post("/api/downloads/:productId/token", requireAuth, async (req, res) => {
   try {
     const userId = req.userId;
@@ -4042,10 +4167,10 @@ app.get("/api/downloads/email", async (req, res) => {
     }
     if (Date.now() > tokenData.expiresAt) {
       await FirebaseRtdb.delete(tokenPath);
-      return res.status(403).send("Download link has expired. Sign in to your account to create a new link.");
+      return res.status(403).send("Download link has expired. Open your Purchase Dashboard on our website to create a new link.");
     }
     if (tokenData.used) {
-      return res.status(403).send("Download link has already been used. Sign in to your account to create a new link.");
+      return res.status(403).send("Download link has already been used. Open your Purchase Dashboard on our website to create a new link.");
     }
     const purchase = await findPaidPurchase(tokenData.userId, tokenData.productId, tokenData.purchaseId, tokenData.orderId);
     if (!purchase) {
@@ -4085,7 +4210,7 @@ app.get("/api/invoices/email", async (req, res) => {
     }
     if (Date.now() > tokenData.expiresAt) {
       await FirebaseRtdb.delete(tokenPath);
-      return res.status(403).send("Invoice link has expired. Sign in to your account to view the order.");
+      return res.status(403).send("Invoice link has expired. Open your Purchase Dashboard on our website to view the order.");
     }
     const currentCount = Number(tokenData.downloadCount || 0);
     const limit = Number(tokenData.downloadLimit || 10);

@@ -450,6 +450,36 @@ export class FirebaseRtdb {
   }
 
   /**
+   * Create a passwordless browser-backed guest customer record without credentials
+   */
+  public static async createGuestUserRecord(
+    userId: string,
+    profile: {
+      id: string;
+      name: string;
+      email: string;
+      mobile: string;
+      username: string;
+      role: string;
+      isGuest: boolean;
+      createdAt: string;
+      joinedDate: string;
+      avatar?: string;
+      country?: string;
+      company?: string;
+    }
+  ): Promise<boolean> {
+    const userRoot = `users/${userId}`;
+    await this.set(`${userRoot}/profile`, profile);
+    await this.set(`${userRoot}/settings`, {
+      emailNotifications: true,
+      orderAlerts: true,
+      newsletter: false,
+    });
+    return true;
+  }
+
+  /**
    * Retrieve credentials strictly for authentication verification
    * NEVER sent to client
    */
@@ -534,16 +564,16 @@ export class FirebaseRtdb {
     const indexedOrderId = await this.get<string>(`paymentTxnIndex/${orderIdOrTxnId}`);
     if (indexedOrderId && /^[A-Za-z0-9_-]{1,100}$/.test(indexedOrderId)) {
       const indexedOrder = await this.get<any>(`orders/${indexedOrderId}`);
-      if (indexedOrder?.easebuzzTxnId === orderIdOrTxnId) return indexedOrder;
+      if (indexedOrder?.sabpaisaClientTxnId === orderIdOrTxnId) return indexedOrder;
     }
 
     // Orders created before the index was added still need to reconcile.
     const allOrdersObj = await this.get<Record<string, any>>('orders');
     if (allOrdersObj && typeof allOrdersObj === 'object') {
       const allOrders = Object.values(allOrdersObj);
-      const matched = allOrders.find((o: any) => 
-        o && (o.id === orderIdOrTxnId || o.easebuzzTxnId === orderIdOrTxnId ||
-          o.transactionId === orderIdOrTxnId || o.orderNumber === orderIdOrTxnId)
+      const matched = allOrders.find((o: any) =>
+        o && (o.id === orderIdOrTxnId || o.sabpaisaClientTxnId === orderIdOrTxnId ||
+          o.sabpaisaTxnId === orderIdOrTxnId || o.transactionId === orderIdOrTxnId || o.orderNumber === orderIdOrTxnId)
       );
       if (matched) return matched;
     }
@@ -555,8 +585,8 @@ export class FirebaseRtdb {
     await this.setMultiple({
       [`orders/${orderId}`]: order,
       ...(order.userId ? { [`users/${order.userId}/orders/${orderId}`]: order } : {}),
-      ...(order.easebuzzTxnId && /^[A-Za-z0-9_-]{1,100}$/.test(order.easebuzzTxnId)
-        ? { [`paymentTxnIndex/${order.easebuzzTxnId}`]: orderId }
+      ...(order.sabpaisaClientTxnId && /^[A-Za-z0-9_-]{1,100}$/.test(order.sabpaisaClientTxnId)
+        ? { [`paymentTxnIndex/${order.sabpaisaClientTxnId}`]: orderId }
         : {}),
     });
   }

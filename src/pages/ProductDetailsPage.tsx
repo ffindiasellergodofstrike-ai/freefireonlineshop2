@@ -12,7 +12,6 @@ import {
   FileText,
   HelpCircle,
   History,
-  Sparkles,
   ArrowRight,
   Terminal,
   MonitorPlay,
@@ -146,7 +145,7 @@ export const ProductDetailsPage: React.FC = () => {
         <p className="text-slate-600 mt-2">The requested digital item does not exist or has been retired.</p>
         <button
           onClick={() => navigate('/products')}
-          className="mt-6 px-6 py-2.5 bg-blue-600 text-white rounded-xl font-semibold"
+          className="mt-6 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold cursor-pointer"
         >
           Return to Catalog
         </button>
@@ -214,23 +213,23 @@ export const ProductDetailsPage: React.FC = () => {
         {/* Left Column: Visual Gallery & Key Specs (7 cols) */}
         <div className="lg:col-span-7 space-y-6">
           {/* Main Visual Frame */}
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
-            <div className="aspect-16/10 rounded-2xl overflow-hidden bg-slate-900 relative shadow-inner">
+          <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4">
+            <div className="aspect-16/10 rounded-lg overflow-hidden bg-slate-900 relative">
               <ProductImage
                 product={product}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover !rounded-none !border-0"
               />
             </div>
 
             {/* Action Bar Below Image */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <button
                 id="launch-interactive-demo-btn"
                 onClick={() => {
                   setPreviewLoadStatus('loading');
                   setIsDemoModalOpen(true);
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition-all shadow-xs"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-colors min-h-[40px] cursor-pointer"
               >
                 <MonitorPlay className="w-4 h-4" />
                 <span>{product.previewUrl ? 'Open Live Demo Preview' : 'Product Overview & Specs'}</span>
@@ -240,7 +239,7 @@ export const ProductDetailsPage: React.FC = () => {
                 <button
                   id="share-product-btn"
                   onClick={handleShare}
-                  className="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors"
+                  className="p-2.5 rounded-lg border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center cursor-pointer"
                   aria-label="Share product"
                 >
                   <Share2 className="w-4 h-4" />
@@ -250,54 +249,52 @@ export const ProductDetailsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Technical Specifications Vertical List */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between p-3.5 bg-white rounded-2xl border border-slate-200/80 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">File Type</span>
-              <p className="text-sm font-extrabold text-slate-900">Zip</p>
+          {/* Technical Specifications Strip */}
+          <div className="grid grid-cols-3 divide-x divide-slate-200 bg-white rounded-xl border border-slate-200">
+            <div className="p-3.5 sm:p-4">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500 block">File Type</span>
+              <p className="text-sm font-semibold text-slate-900 mt-0.5">Zip</p>
             </div>
-            <div className="flex items-center justify-between p-3.5 bg-white rounded-2xl border border-slate-200/80 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">File Size</span>
-              <p className="text-sm font-extrabold text-slate-900">{product.fileSize || 'Direct Access'}</p>
+            <div className="p-3.5 sm:p-4">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500 block">File Size</span>
+              <p className="text-sm font-semibold text-slate-900 mt-0.5 tabular-nums truncate">{product.fileSize || 'Direct Access'}</p>
             </div>
-            <div className="flex items-center justify-between p-3.5 bg-white rounded-2xl border border-slate-200/80 shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Delivery</span>
-              <p className="text-sm font-extrabold text-emerald-600">Instant Digital</p>
+            <div className="p-3.5 sm:p-4">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500 block">Delivery</span>
+              <p className="text-sm font-semibold text-emerald-700 mt-0.5">Instant Digital</p>
             </div>
           </div>
         </div>
 
         {/* Right Column (Purchase Box) - 5 cols */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-md p-6 sm:p-8 space-y-6 sticky top-24">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 sm:p-7 space-y-5 sticky top-24">
             {/* Header / Titles */}
             <div>
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-xs font-semibold text-slate-600 flex items-center gap-1">
-                  <Lock className="w-3 h-3 text-emerald-600" />
+                <span className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-emerald-600" />
                   Verified Digital Item
                 </span>
               </div>
 
-              <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight leading-tight">
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight leading-snug">
                 {product.title}
               </h1>
 
-              <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
                 {product.shortDescription}
               </p>
             </div>
 
             {/* Price Display */}
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
-              <div>
-                <span className="text-xs text-slate-600 block">Total Due:</span>
-                <Price
-                  price={currentPrice}
-                  originalPrice={product.originalPrice}
-                  size="xl"
-                />
-              </div>
+            <div className="py-4 border-y border-slate-100">
+              <span className="text-xs font-medium text-slate-500 block mb-1">Total Due</span>
+              <Price
+                price={currentPrice}
+                originalPrice={product.originalPrice}
+                size="xl"
+              />
             </div>
 
             {/* Purchase CTA Buttons */}
@@ -305,31 +302,30 @@ export const ProductDetailsPage: React.FC = () => {
               <button
                 id="buy-now-btn"
                 onClick={handleBuyNow}
-                className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm transition-all shadow-md hover:shadow-emerald-500/20 flex items-center justify-center gap-2 active:scale-98"
+                className="w-full min-h-[44px] py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
-                <Zap className="w-4 h-4 fill-white" />
                 <span>Buy Now (Instant Access)</span>
               </button>
 
               <button
                 id="add-to-cart-detail-btn"
                 onClick={handleAddToCart}
-                className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition-all shadow-sm flex items-center justify-center gap-2 active:scale-98"
+                className="w-full min-h-[44px] py-2.5 px-4 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold rounded-lg text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
-                <ShoppingCart className="w-3.5 h-3.5" />
+                <ShoppingCart className="w-4 h-4 text-slate-600" />
                 <span>Add to Shopping Cart</span>
               </button>
             </div>
 
             {/* Value Guarantees list */}
-            <div className="pt-2 border-t border-slate-100 space-y-2 text-xs text-slate-600">
+            <div className="pt-2 space-y-2.5 text-xs text-slate-600">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>Instant electronic delivery upon payment confirmation</span>
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Direct secure access token & lifetime updates included</span>
+                <span>Direct secure access token &amp; lifetime updates included</span>
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -375,11 +371,11 @@ export const ProductDetailsPage: React.FC = () => {
             id: 'assets',
             title: 'Assets Included',
             icon: FileCode,
-            color: 'bg-purple-50 text-purple-600',
+            color: 'bg-slate-100 text-slate-700',
             content: (
               <div className="flex flex-wrap gap-2">
                 {product.whatsIncluded.map((file, idx) => (
-                  <span key={idx} className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-medium text-slate-700">
+                  <span key={idx} className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-medium text-slate-700">
                     {file}
                   </span>
                 ))}
@@ -389,16 +385,14 @@ export const ProductDetailsPage: React.FC = () => {
           {
             id: 'features',
             title: 'Core Features',
-            icon: Sparkles,
+            icon: CheckCircle2,
             color: 'bg-emerald-50 text-emerald-600',
             content: (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-3 pt-1">
                 {product.features.map((feat, idx) => (
-                  <div key={idx} className="flex items-start gap-3 p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
-                    <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
-                      <Check className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-sm font-semibold text-slate-800">{feat}</span>
+                  <div key={idx} className="flex items-start gap-2.5 py-1.5">
+                    <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <span className="text-sm font-medium text-slate-800">{feat}</span>
                   </div>
                 ))}
               </div>
@@ -457,19 +451,19 @@ export const ProductDetailsPage: React.FC = () => {
         >
           {product.previewUrl ? (
             <div className="space-y-3 sm:space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 sm:px-4 sm:py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 sm:px-4 sm:py-3">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Interactive product demo</p>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">Interactive product demo</p>
                   <p className="mt-0.5 text-[11px] sm:text-xs text-slate-500">Preview environment • actions here do not affect your purchase</p>
                 </div>
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1.5 sm:px-3 text-[10px] sm:text-[11px] font-semibold text-slate-600 shadow-xs ring-1 ring-slate-200">
+                <div className="inline-flex items-center gap-1.5 rounded-md bg-white px-2.5 py-1.5 sm:px-3 text-[10px] sm:text-[11px] font-semibold text-slate-600 border border-slate-200">
                   <Maximize2 className="h-3.5 w-3.5" />
                   <span className="sm:hidden">Mobile</span>
                   <span className="hidden sm:inline">Responsive preview</span>
                 </div>
               </div>
 
-              <div className="relative h-[clamp(20rem,58dvh,35rem)] sm:h-[70dvh] sm:min-h-[460px] overflow-hidden rounded-xl sm:rounded-2xl border border-slate-300 bg-slate-950 shadow-inner">
+              <div className="relative h-[clamp(20rem,58dvh,35rem)] sm:h-[70dvh] sm:min-h-[460px] overflow-hidden rounded-xl border border-slate-300 bg-slate-950">
                 {previewLoadStatus === 'loading' && (
                   <div
                     className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950 text-white"
@@ -537,7 +531,7 @@ export const ProductDetailsPage: React.FC = () => {
                   <div className="absolute left-1/2 top-1/2 w-[88%] -translate-x-1/2 -translate-y-1/2 -rotate-20 text-center text-2xl font-black uppercase leading-tight tracking-[0.12em] text-slate-900/8 sm:w-auto sm:whitespace-nowrap sm:text-6xl sm:tracking-[0.25em]">
                     {product.title} • Preview
                   </div>
-                  <div className="absolute bottom-2 right-2 rounded-md border border-white/30 bg-slate-950/70 px-2 py-1 text-[8px] font-bold uppercase tracking-[0.12em] text-white shadow-lg backdrop-blur-sm sm:bottom-3 sm:right-3 sm:rounded-lg sm:px-3 sm:py-1.5 sm:text-[10px] sm:tracking-widest">
+                  <div className="absolute bottom-2 right-2 rounded-md border border-white/25 bg-slate-950/85 px-2 py-1 text-[8px] font-semibold uppercase tracking-[0.12em] text-white sm:bottom-3 sm:right-3 sm:px-3 sm:py-1.5 sm:text-[10px] sm:tracking-widest">
                     Demo Preview • Not for redistribution
                   </div>
                 </div>
@@ -549,12 +543,12 @@ export const ProductDetailsPage: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-6 py-2">
-              <div className="aspect-16/10 rounded-2xl overflow-hidden bg-slate-900">
-                <ProductImage product={product} className="w-full h-full object-cover" />
+              <div className="aspect-16/10 rounded-xl overflow-hidden bg-slate-900">
+                <ProductImage product={product} className="w-full h-full object-cover !rounded-none !border-0" />
               </div>
 
               <div className="space-y-3">
-                <h4 className="font-bold text-slate-900 text-base">Digital Delivery & Verification</h4>
+                <h4 className="font-bold text-slate-900 text-base">Digital Delivery &amp; Verification</h4>
                 <p className="text-sm text-slate-600 leading-relaxed">
                   This digital product is delivered electronically upon verified payment. Access includes complete files, technical documentation, and lifetime version updates.
                 </p>
@@ -563,7 +557,7 @@ export const ProductDetailsPage: React.FC = () => {
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
                 <button
                   onClick={() => setIsDemoModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-xs font-semibold"
+                  className="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 text-xs font-semibold cursor-pointer"
                 >
                   Close
                 </button>
@@ -572,7 +566,7 @@ export const ProductDetailsPage: React.FC = () => {
                     setIsDemoModalOpen(false);
                     handleAddToCart();
                   }}
-                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"
+                  className="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer"
                 >
                   Add to Cart (${product.price.toFixed(2)})
                 </button>
