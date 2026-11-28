@@ -120,6 +120,7 @@ test('passwordless guest checkout creates session, blocks admin takeover, and de
         return Response.json({
           paymentId: 'pay_guest_999',
           checkoutUrl: 'https://staging-checkout.sabpaisa.in/pay/pay_guest_999',
+          clientSecret: 'synthetic_guest_session_secret',
           status: 'INITIATED',
         });
       }
@@ -199,7 +200,8 @@ test('passwordless guest checkout creates session, blocks admin takeover, and de
     assert.equal(initRes.status, 200);
     const initJson = await initRes.json();
     assert.ok(initJson.clientTxnId);
-    assert.equal(initJson.checkoutUrl, 'https://staging-checkout.sabpaisa.in/pay/pay_guest_999');
+    assert.equal(initJson.checkoutUrl, 'https://staging-checkout.sabpaisa.in/pay/pay_guest_999?clientSecret=synthetic_guest_session_secret');
+    assert.equal(initJson.clientSecret, undefined);
 
     // 6. Simulate signed PG 3.0 SabPaisa webhook confirming payment
     const webhookRawBody = JSON.stringify({

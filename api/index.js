@@ -3596,23 +3596,32 @@ app.post("/api/payments/sabpaisa/initiate", requireAuth, async (req, res) => {
     const paymentId = String(
       spJson?.paymentId || spJson?.data?.paymentId || spJson?.transaction_id || spJson?.data?.transaction_id || ""
     ).trim();
+    const sessionSecret = typeof spJson?.clientSecret === "string" ? spJson.clientSecret.trim() :
+      typeof spJson?.data?.clientSecret === "string" ? spJson.data.clientSecret.trim() : "";
     let validatedCheckoutUrl = "";
     if (rawCheckoutUrl) {
       try {
         const parsed = new URL(rawCheckoutUrl);
-        if (parsed.protocol === "https:") {
-          validatedCheckoutUrl = parsed.toString();
+        const checkoutHost = parsed.hostname.toLowerCase();
+        if (parsed.protocol === "https:" && !parsed.username && !parsed.password &&
+            (checkoutHost === "sabpaisa.in" || checkoutHost.endsWith(".sabpaisa.in"))) {
+          if (sessionSecret) parsed.searchParams.set("clientSecret", sessionSecret);
+          if (parsed.searchParams.get("clientSecret")?.trim()) {
+            validatedCheckoutUrl = parsed.toString();
+          }
         }
       } catch {
         validatedCheckoutUrl = "";
       }
     }
+
     if (!spRes.ok || !validatedCheckoutUrl) {
       return res.status(502).json({
         success: false,
-        message: String(spJson?.message || "SabPaisa could not create a checkout session.").slice(0, 200)
+        message: 'SabPaisa did not return a valid checkout session. Please try again.',
       });
     }
+
     order.customer = { ...order.customer, country: "India" };
     order.paymentInitiatedAt = initiatedAt;
     order.paymentInitiationIp = buyerIp || null;
@@ -3643,6 +3652,7 @@ app.post("/api/payments/sabpaisa/initiate", requireAuth, async (req, res) => {
       ip: buyerIp || req.ip,
       userAgent: req.headers["user-agent"]
     }).catch(() => void 0);
+    res.set('Cache-Control', 'private, no-store');
     return res.json({
       success: true,
       checkoutUrl: validatedCheckoutUrl,

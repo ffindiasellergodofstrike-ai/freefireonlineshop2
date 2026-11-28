@@ -113,6 +113,7 @@ test('production SabPaisa PG 3.0 initiation calls /api/v2/payments and signed no
         return Response.json({
           paymentId: 'pay_prod_123',
           checkoutUrl: 'https://checkout.sabpaisa.in/pay/pay_prod_123',
+          clientSecret: 'synthetic_prod_session_secret',
           status: 'INITIATED',
         });
       }
@@ -152,7 +153,8 @@ test('production SabPaisa PG 3.0 initiation calls /api/v2/payments and signed no
     assert.equal(initRes.status, 200);
     const initJson = await initRes.json();
     assert.equal(initJson.success, true);
-    assert.equal(initJson.checkoutUrl, 'https://checkout.sabpaisa.in/pay/pay_prod_123');
+    assert.equal(initJson.checkoutUrl, 'https://checkout.sabpaisa.in/pay/pay_prod_123?clientSecret=synthetic_prod_session_secret');
+    assert.equal(initJson.clientSecret, undefined);
     assert.equal(initJson.paymentId, 'pay_prod_123');
     assert.equal(initJson.environment, 'prod');
 

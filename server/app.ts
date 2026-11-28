@@ -815,12 +815,19 @@ app.post('/api/payments/sabpaisa/initiate', requireAuth, async (req: Authenticat
       '',
     ).trim();
 
+    const sessionSecret = typeof spJson?.clientSecret === 'string' ? spJson.clientSecret.trim() :
+      typeof spJson?.data?.clientSecret === 'string' ? spJson.data.clientSecret.trim() : '';
     let validatedCheckoutUrl = '';
     if (rawCheckoutUrl) {
       try {
         const parsed = new URL(rawCheckoutUrl);
-        if (parsed.protocol === 'https:') {
-          validatedCheckoutUrl = parsed.toString();
+        const checkoutHost = parsed.hostname.toLowerCase();
+        if (parsed.protocol === 'https:' && !parsed.username && !parsed.password &&
+            (checkoutHost === 'sabpaisa.in' || checkoutHost.endsWith('.sabpaisa.in'))) {
+          if (sessionSecret) parsed.searchParams.set('clientSecret', sessionSecret);
+          if (parsed.searchParams.get('clientSecret')?.trim()) {
+            validatedCheckoutUrl = parsed.toString();
+          }
         }
       } catch {
         validatedCheckoutUrl = '';
@@ -830,7 +837,7 @@ app.post('/api/payments/sabpaisa/initiate', requireAuth, async (req: Authenticat
     if (!spRes.ok || !validatedCheckoutUrl) {
       return res.status(502).json({
         success: false,
-        message: String(spJson?.message || 'SabPaisa could not create a checkout session.').slice(0, 200),
+        message: 'SabPaisa did not return a valid checkout session. Please try again.',
       });
     }
 
@@ -866,6 +873,7 @@ app.post('/api/payments/sabpaisa/initiate', requireAuth, async (req: Authenticat
       userAgent: req.headers['user-agent'],
     }).catch(() => undefined);
 
+    res.set('Cache-Control', 'private, no-store');
     return res.json({
       success: true,
       checkoutUrl: validatedCheckoutUrl,
