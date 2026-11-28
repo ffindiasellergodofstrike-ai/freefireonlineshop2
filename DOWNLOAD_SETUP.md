@@ -48,12 +48,10 @@ Configure these Vercel Environment Variables when the merchant account is ready:
 ```text
 APP_URL=https://your-production-domain.example
 SABPAISA_CLIENT_CODE=your-client-code
-SABPAISA_TRANS_USERNAME=your-trans-username
-SABPAISA_TRANS_PASSWORD=your-trans-password
-SABPAISA_AUTH_KEY=your-auth-key
-SABPAISA_AUTH_IV=your-16-byte-auth-iv
+SABPAISA_API_KEY=sp_your-api-key
+SABPAISA_SECRET_KEY=sec_your-secret-key
 SABPAISA_ENV=test
 CRON_SECRET=a-long-random-secret
 ```
 
-Use `SABPAISA_ENV=prod` only after test payments and callbacks succeed. The `SABPAISA_AUTH_KEY`, `SABPAISA_AUTH_IV`, `SABPAISA_TRANS_PASSWORD`, and `CRON_SECRET` must never use a `VITE_` prefix or be exposed to browser code.
+Use `SABPAISA_ENV=prod` only after test payments and callbacks succeed. The `SABPAISA_API_KEY`, `SABPAISA_SECRET_KEY`, `SABPAISA_WEBHOOK_SECRET`, and `CRON_SECRET` must never use a `VITE_` prefix or be exposed to browser code.

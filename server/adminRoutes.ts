@@ -97,10 +97,8 @@ adminRouter.get('/me', async (req: any, res: Response) => {
         sabpaisa: {
           status:
             process.env.SABPAISA_CLIENT_CODE &&
-            process.env.SABPAISA_TRANS_USERNAME &&
-            (process.env.SABPAISA_TRANS_PASSWORD || process.env.SABPAISA_PASSWORD) &&
-            process.env.SABPAISA_AUTH_KEY &&
-            process.env.SABPAISA_AUTH_IV
+            process.env.SABPAISA_API_KEY &&
+            process.env.SABPAISA_SECRET_KEY
               ? 'configured'
               : 'not_configured',
           environment: process.env.SABPAISA_ENV || 'unset',

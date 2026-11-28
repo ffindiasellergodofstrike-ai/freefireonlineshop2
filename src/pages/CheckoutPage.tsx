@@ -217,30 +217,24 @@ export const CheckoutPage: React.FC = () => {
         'SabPaisa UPI/Cards/Netbanking'
       );
 
-      // 2. Initiate SabPaisa Payment via backend
+      // 2. Initiate SabPaisa PG 3.0 Payment Session via backend
       const initResult = await PaymentService.initiateSabpaisaPayment(pendingOrder.id, agreeTerms);
 
-      if (initResult.success && initResult.gatewayUrl && initResult.clientCode && initResult.encData) {
-        // 3. Submit encrypted POST form to SabPaisa hosted checkout
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = initResult.gatewayUrl;
-        form.style.display = 'none';
+      let validCheckoutUrl = '';
+      if (initResult.checkoutUrl) {
+        try {
+          const parsedUrl = new URL(initResult.checkoutUrl);
+          if (parsedUrl.protocol === 'https:') {
+            validCheckoutUrl = parsedUrl.toString();
+          }
+        } catch {
+          validCheckoutUrl = '';
+        }
+      }
 
-        const clientCodeInput = document.createElement('input');
-        clientCodeInput.type = 'hidden';
-        clientCodeInput.name = 'clientCode';
-        clientCodeInput.value = initResult.clientCode;
-
-        const encDataInput = document.createElement('input');
-        encDataInput.type = 'hidden';
-        encDataInput.name = 'encData';
-        encDataInput.value = initResult.encData;
-
-        form.appendChild(clientCodeInput);
-        form.appendChild(encDataInput);
-        document.body.appendChild(form);
-        form.submit();
+      if (initResult.success && validCheckoutUrl) {
+        // 3. Redirect user to SabPaisa hosted checkout URL
+        window.location.assign(validCheckoutUrl);
       } else {
         setIsProcessing(false);
         showToast('error', 'Initiation Failed', initResult.message || 'Could not initiate SabPaisa gateway.');

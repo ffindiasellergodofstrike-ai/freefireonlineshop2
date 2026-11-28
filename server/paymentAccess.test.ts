@@ -56,21 +56,23 @@ test('download tokens stay bound to their buyer, purchase and order', async (con
   assert.equal(isPaidOrderForProduct({ ...paidOrder, userId: 'buyer-2' }, 'buyer-1', 'linknest-pro'), false);
 });
 
-test('SabPaisa verification checks clientCode, clientTxnId, statusCode and exact amount', () => {
-  const providerPayment = {
+test('SabPaisa PG 3.0 verification checks merchantTxnId, status, and exact amount in paise or rupees', () => {
+  const enquiryPayment = {
+    merchantTxnId: 'order-1',
+    paymentId: 'pay_123',
+    txnId: 'sp-txn-1',
     status: 'SUCCESS',
-    statusCode: '0000',
-    clientCode: 'SPDEMO1',
-    clientTxnId: 'order-1',
-    amount: '550.00',
-    paidAmount: '550.00',
-    sabpaisaTxnId: 'sp-txn-1',
+    amountValue: 55000,
+    amountUnit: 'paise' as const,
   };
-  assert.equal(matchesSabpaisaPaymentIdentity(providerPayment, paidOrder, 'SPDEMO1'), true);
-  assert.equal(matchesVerifiedSabpaisaPayment(providerPayment, paidOrder, 'SPDEMO1'), true);
-  assert.equal(matchesVerifiedSabpaisaPayment({ ...providerPayment, status: 'FAILED', statusCode: '0300' }, paidOrder, 'SPDEMO1'), false);
-  assert.equal(matchesVerifiedSabpaisaPayment({ ...providerPayment, clientTxnId: 'other-order' }, paidOrder, 'SPDEMO1'), false);
-  assert.equal(matchesVerifiedSabpaisaPayment({ ...providerPayment, paidAmount: '5.50', amount: '5.50' }, paidOrder, 'SPDEMO1'), false);
-  assert.equal(matchesVerifiedSabpaisaPayment({ ...providerPayment, paidAmount: undefined, amount: undefined }, paidOrder, 'SPDEMO1'), false);
-  assert.equal(matchesVerifiedSabpaisaPayment({ ...providerPayment, clientCode: 'OTHER' }, paidOrder, 'SPDEMO1'), false);
+  assert.equal(matchesSabpaisaPaymentIdentity(enquiryPayment, paidOrder), true);
+  assert.equal(matchesVerifiedSabpaisaPayment(enquiryPayment, paidOrder), true);
+  assert.equal(
+    matchesVerifiedSabpaisaPayment({ merchantTxnId: 'order-1', status: 'PAID', event: 'payment.success', amountValue: '550.00', amountUnit: 'rupees' }, paidOrder),
+    true,
+  );
+  assert.equal(matchesVerifiedSabpaisaPayment({ ...enquiryPayment, status: 'FAILED', statusCode: '0300' }, paidOrder), false);
+  assert.equal(matchesVerifiedSabpaisaPayment({ ...enquiryPayment, merchantTxnId: 'other-order' }, paidOrder), false);
+  assert.equal(matchesVerifiedSabpaisaPayment({ ...enquiryPayment, amountValue: 550 }, paidOrder), false);
+  assert.equal(matchesVerifiedSabpaisaPayment({ ...enquiryPayment, amountValue: undefined }, paidOrder), false);
 });

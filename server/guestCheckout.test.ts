@@ -4,28 +4,26 @@ import { AddressInfo } from 'node:net';
 import test from 'node:test';
 import { FirebaseRtdb } from './firebaseRtdb';
 import { AuditLogger } from './audit';
-import { encryptSabpaisaPayload } from './sabpaisa';
+import { computeSabpaisaWebhookHmacBase64 } from './sabpaisa';
 
-const TEST_CLIENT_CODE = 'SPGUEST1';
-const TEST_AUTH_KEY = '0123456789abcdef'; // 16 bytes
-const TEST_AUTH_IV = 'fedcba9876543210';  // 16 bytes
+const TEST_CLIENT_CODE = 'GARE1';
+const TEST_API_KEY = 'sp_guest_demo_key_123';
+const TEST_SECRET_KEY = 'sec_guest_demo_secret_123';
 
-test('passwordless guest checkout creates session, blocks admin takeover, and delivers paid order via SabPaisa email & dashboard', async (context) => {
+test('passwordless guest checkout creates session, blocks admin takeover, and delivers paid order via SabPaisa PG 3.0 email & dashboard', async (context) => {
   const prevEnv = {
     SABPAISA_CLIENT_CODE: process.env.SABPAISA_CLIENT_CODE,
-    SABPAISA_TRANS_USERNAME: process.env.SABPAISA_TRANS_USERNAME,
-    SABPAISA_TRANS_PASSWORD: process.env.SABPAISA_TRANS_PASSWORD,
-    SABPAISA_AUTH_KEY: process.env.SABPAISA_AUTH_KEY,
-    SABPAISA_AUTH_IV: process.env.SABPAISA_AUTH_IV,
+    SABPAISA_API_KEY: process.env.SABPAISA_API_KEY,
+    SABPAISA_SECRET_KEY: process.env.SABPAISA_SECRET_KEY,
+    SABPAISA_WEBHOOK_SECRET: process.env.SABPAISA_WEBHOOK_SECRET,
     SABPAISA_ENV: process.env.SABPAISA_ENV,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL,
   };
   process.env.SABPAISA_CLIENT_CODE = TEST_CLIENT_CODE;
-  process.env.SABPAISA_TRANS_USERNAME = 'spuser_guest';
-  process.env.SABPAISA_TRANS_PASSWORD = 'sppass_guest';
-  process.env.SABPAISA_AUTH_KEY = TEST_AUTH_KEY;
-  process.env.SABPAISA_AUTH_IV = TEST_AUTH_IV;
+  process.env.SABPAISA_API_KEY = TEST_API_KEY;
+  process.env.SABPAISA_SECRET_KEY = TEST_SECRET_KEY;
+  delete process.env.SABPAISA_WEBHOOK_SECRET;
   process.env.SABPAISA_ENV = 'test';
   process.env.RESEND_API_KEY = 're_synthetic';
   process.env.RESEND_FROM_EMAIL = 'FFDigital <orders@example.test>';
@@ -115,6 +113,16 @@ test('passwordless guest checkout creates session, blocks admin takeover, and de
         sentEmails.push(JSON.parse(init?.body));
         return Response.json({ id: `email-${sentEmails.length}` });
       }
+      if (url === 'https://staging-sb-merchant-api.sabpaisa.in/api/v2/payments') {
+        const headers = init?.headers || {};
+        assert.equal(headers['X-Api-Key'], TEST_API_KEY);
+        assert.equal(headers['X-Merchant-Id'], TEST_CLIENT_CODE);
+        return Response.json({
+          paymentId: 'pay_guest_999',
+          checkoutUrl: 'https://staging-checkout.sabpaisa.in/pay/pay_guest_999',
+          status: 'INITIATED',
+        });
+      }
       return originalFetch(input, init);
     };
 
@@ -182,7 +190,7 @@ test('passwordless guest checkout creates session, blocks admin takeover, and de
     const createdOrder = orderJson.order;
     assert.equal(createdOrder.userId, guestJson.user.id);
 
-    // 5. Initiate SabPaisa checkout cleanly
+    // 5. Initiate SabPaisa PG 3.0 checkout cleanly
     const initRes = await originalFetch(`${base}/api/payments/sabpaisa/initiate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: sidCookie },
@@ -191,28 +199,30 @@ test('passwordless guest checkout creates session, blocks admin takeover, and de
     assert.equal(initRes.status, 200);
     const initJson = await initRes.json();
     assert.ok(initJson.clientTxnId);
+    assert.equal(initJson.checkoutUrl, 'https://staging-checkout.sabpaisa.in/pay/pay_guest_999');
 
-    // 6. Simulate encrypted SabPaisa webhook confirming payment
-    const webhookPlain = new URLSearchParams({
-      payerName: 'Rahul Kumar',
-      payerEmail: 'rahul@example.test',
-      payerMobile: '9876543210',
-      clientTxnId: initJson.clientTxnId,
-      amount: Number(createdOrder.total).toFixed(2),
-      paidAmount: Number(createdOrder.total).toFixed(2),
-      clientCode: TEST_CLIENT_CODE,
+    // 6. Simulate signed PG 3.0 SabPaisa webhook confirming payment
+    const webhookRawBody = JSON.stringify({
+      event: 'payment.success',
+      txn_id: 'SP-GUEST-999',
+      merchant_txn_id: initJson.clientTxnId,
       status: 'SUCCESS',
-      statusCode: '0000',
-      sabpaisaTxnId: 'SP-GUEST-999',
-      bankTxnId: 'BANK-GUEST-999',
-    }).toString();
+      request_amount: Number(createdOrder.total).toFixed(2),
+      paid_amount: Number(createdOrder.total).toFixed(2),
+      currency: 'INR',
+      payment_mode: 'UPI',
+      bank_txn_id: 'BANK-GUEST-999',
+    });
+    const ts = String(Math.floor(Date.now() / 1000));
+    const sig = computeSabpaisaWebhookHmacBase64(`${ts}.${webhookRawBody}`, TEST_SECRET_KEY);
 
     const webhookRes = await originalFetch(`${base}/api/payments/sabpaisa/webhook`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        encResponse: encryptSabpaisaPayload(webhookPlain, TEST_AUTH_KEY, TEST_AUTH_IV),
-      }),
+      headers: {
+        'Content-Type': 'application/json',
+        'X-SabPaisa-Signature': `${ts}.${sig}`,
+      },
+      body: webhookRawBody,
     });
     assert.equal(webhookRes.status, 200);
 

@@ -1988,7 +1988,7 @@ adminRouter.get("/me", async (req, res) => {
       health: {
         firebase: firebaseStatus,
         sabpaisa: {
-          status: process.env.SABPAISA_CLIENT_CODE && process.env.SABPAISA_TRANS_USERNAME && (process.env.SABPAISA_TRANS_PASSWORD || process.env.SABPAISA_PASSWORD) && process.env.SABPAISA_AUTH_KEY && process.env.SABPAISA_AUTH_IV ? "configured" : "not_configured",
+          status: process.env.SABPAISA_CLIENT_CODE && process.env.SABPAISA_API_KEY && process.env.SABPAISA_SECRET_KEY ? "configured" : "not_configured",
           environment: process.env.SABPAISA_ENV || "unset"
         }
       }
@@ -2534,32 +2534,27 @@ async function runServerSeed() {
 import crypto3 from "crypto";
 var getSabpaisaConfigFromEnv = () => {
   const clientCode = (process.env.SABPAISA_CLIENT_CODE || "").trim();
-  const transUserName = (process.env.SABPAISA_TRANS_USERNAME || "").trim();
-  const transUserPassword = (process.env.SABPAISA_TRANS_PASSWORD || process.env.SABPAISA_PASSWORD || "").trim();
-  const authKey = (process.env.SABPAISA_AUTH_KEY || "").trim();
-  const authIV = (process.env.SABPAISA_AUTH_IV || "").trim();
+  const apiKey = (process.env.SABPAISA_API_KEY || "").trim();
+  const secretKey = (process.env.SABPAISA_SECRET_KEY || "").trim();
+  const webhookSecret = (process.env.SABPAISA_WEBHOOK_SECRET || secretKey).trim();
   const rawEnv = (process.env.SABPAISA_ENV || "test").trim().toLowerCase();
   const env = rawEnv.startsWith("prod") || rawEnv === "live" ? "prod" : "test";
   return {
     clientCode,
-    transUserName,
-    transUserPassword,
-    authKey,
-    authIV,
+    apiKey,
+    secretKey,
+    webhookSecret,
     env
   };
 };
 var isSabpaisaConfigured = (cfg = getSabpaisaConfigFromEnv()) => {
-  return Boolean(
-    cfg.clientCode && cfg.transUserName && cfg.transUserPassword && cfg.authKey && cfg.authIV
-  );
+  return Boolean(cfg.clientCode && cfg.apiKey && cfg.secretKey);
 };
-var getSabpaisaInitUrl = (env) => {
-  return env === "prod" ? "https://securepay.sabpaisa.in/SabPaisa/sabPaisaInit?v=1" : "https://stage-securepay.sabpaisa.in/SabPaisa/sabPaisaInit?v=1";
+var getSabpaisaBaseApiUrl = (env) => {
+  return env === "prod" ? "https://merchant-api.sabpaisa.in" : "https://staging-sb-merchant-api.sabpaisa.in";
 };
-var getSabpaisaEnquiryUrl = (env) => {
-  return env === "prod" ? "https://txnenquiry.sabpaisa.in/SPTxtnEnquiry/getTxnStatusByClientxnId" : "https://stage-txnenquiry.sabpaisa.in/SPTxtnEnquiry/getTxnStatusByClientxnId";
-};
+var getSabpaisaCreatePaymentUrl = (env) => `${getSabpaisaBaseApiUrl(env)}/api/v2/payments`;
+var getSabpaisaEnquiryUrl = (env) => `${getSabpaisaBaseApiUrl(env)}/api/v2/payments/enquiry`;
 var sanitizePhoneNumber = (rawPhone) => {
   const digits = String(rawPhone || "").replace(/\D/g, "");
   if (digits.length === 10) return digits;
@@ -2571,139 +2566,131 @@ var sanitizeFieldText = (text, maxLen = 50, fallback = "Customer") => {
   if (!cleaned) return fallback;
   return cleaned.slice(0, maxLen);
 };
-var formatSabpaisaAmount = (rawAmount) => {
+var toSabpaisaAmountPaise = (rawAmount) => {
   const numeric = Number(rawAmount);
-  if (!Number.isFinite(numeric) || numeric <= 0) {
-    return { valid: false, formatted: "0.00" };
+  if (!Number.isFinite(numeric)) {
+    return { valid: false, paise: 0 };
   }
-  return { valid: true, formatted: numeric.toFixed(2) };
+  const paise = Math.round(numeric * 100);
+  if (paise < 100 || paise > 1e8) {
+    return { valid: false, paise: 0 };
+  }
+  return { valid: true, paise };
 };
-var formatSabpaisaTransDate = (date = /* @__PURE__ */ new Date()) => {
-  const pad = (n) => String(n).padStart(2, "0");
-  const istMs = date.getTime() + 5.5 * 60 * 60 * 1e3;
-  const ist = new Date(istMs);
-  return `${ist.getUTCFullYear()}-${pad(ist.getUTCMonth() + 1)}-${pad(ist.getUTCDate())} ${pad(ist.getUTCHours())}:${pad(ist.getUTCMinutes())}:${pad(ist.getUTCSeconds())}`;
+var computeSabpaisaHmacHex = (message, secretKey) => {
+  return crypto3.createHmac("sha256", secretKey).update(message, "utf8").digest("hex").toLowerCase();
 };
-var getSabpaisaCipherSpec = (authKey, authIV) => {
-  const keyBuffer = Buffer.from(authKey, "utf8");
-  const ivBuffer = Buffer.from(authIV, "utf8");
-  if (ivBuffer.length !== 16) {
-    throw new Error("SABPAISA_AUTH_IV must be exactly 16 bytes.");
-  }
-  if (keyBuffer.length === 16) {
-    return { algorithm: "aes-128-cbc", keyBuffer, ivBuffer };
-  }
-  if (keyBuffer.length === 24) {
-    return { algorithm: "aes-192-cbc", keyBuffer, ivBuffer };
-  }
-  if (keyBuffer.length === 32) {
-    return { algorithm: "aes-256-cbc", keyBuffer, ivBuffer };
-  }
-  throw new Error("SABPAISA_AUTH_KEY must be 16, 24, or 32 bytes.");
+var computeSabpaisaWebhookHmacBase64 = (message, secret) => {
+  return crypto3.createHmac("sha256", secret).update(message, "utf8").digest("base64");
 };
-var encryptSabpaisaPayload = (plainText, authKey, authIV, outputEncoding = "base64") => {
-  const { algorithm, keyBuffer, ivBuffer } = getSabpaisaCipherSpec(authKey, authIV);
-  const cipher = crypto3.createCipheriv(algorithm, keyBuffer, ivBuffer);
-  let encrypted = cipher.update(plainText, "utf8", outputEncoding);
-  encrypted += cipher.final(outputEncoding);
-  return encrypted;
-};
-var decryptSabpaisaPayload = (encryptedText, authKey, authIV) => {
-  const trimmed = String(encryptedText || "").trim();
-  if (!trimmed) {
-    throw new Error("Encrypted payload is empty.");
-  }
-  const { algorithm, keyBuffer, ivBuffer } = getSabpaisaCipherSpec(authKey, authIV);
-  const tryDecrypt = (input, encoding) => {
-    const decipher = crypto3.createDecipheriv(algorithm, keyBuffer, ivBuffer);
-    let decrypted = decipher.update(input, encoding, "utf8");
-    decrypted += decipher.final("utf8");
-    return decrypted;
-  };
-  const normalizedBase64 = trimmed.replace(/ /g, "+");
-  try {
-    return tryDecrypt(normalizedBase64, "base64");
-  } catch (base64Err) {
-    if (/^[0-9a-fA-F]+$/.test(trimmed) && trimmed.length >= 32 && trimmed.length % 32 === 0) {
-      return tryDecrypt(trimmed, "hex");
-    }
-    throw base64Err;
-  }
-};
-var buildSabpaisaRequestPayload = (params) => {
-  const {
-    payerName,
-    payerEmail,
-    payerMobile,
-    clientTxnId,
-    amount,
-    callbackUrl,
-    config,
-    channelId = "W",
-    transDate = formatSabpaisaTransDate()
-  } = params;
-  const spFields = [
-    `payerName=${sanitizeFieldText(payerName, 60, "Customer")}`,
-    `payerEmail=${String(payerEmail || "").trim().toLowerCase()}`,
-    `payerMobile=${sanitizePhoneNumber(payerMobile)}`,
-    `clientTxnId=${String(clientTxnId || "").trim()}`,
-    `amount=${String(amount || "").trim()}`,
-    `clientCode=${config.clientCode}`,
-    `transUserName=${config.transUserName}`,
-    `transUserPassword=${config.transUserPassword}`,
-    `callbackUrl=${callbackUrl}`,
-    `channelId=${channelId}`,
-    `transDate=${transDate}`
-  ];
-  const plainText = spFields.join("&");
-  const encData = encryptSabpaisaPayload(plainText, config.authKey, config.authIV, "base64");
+var buildSabpaisaCreatePaymentRequest = (params) => {
+  const timestamp = params.timestampSeconds ?? Math.floor(Date.now() / 1e3);
+  const merchantTxnId = String(params.merchantTxnId || "").trim();
+  const checksumInput = `${params.config.clientCode}|${merchantTxnId}|${params.amountPaise}|INR|${timestamp}`;
+  const checksum = computeSabpaisaHmacHex(checksumInput, params.config.secretKey);
   return {
-    gatewayUrl: getSabpaisaInitUrl(config.env),
-    clientCode: config.clientCode,
-    encData,
-    plainText
-  };
-};
-var buildSabpaisaStatusEnquiryPayload = (params) => {
-  const { clientTxnId, config } = params;
-  const plainText = `clientCode=${config.clientCode}&clientTxnId=${String(clientTxnId || "").trim()}`;
-  const statusTransEncData = encryptSabpaisaPayload(plainText, config.authKey, config.authIV, "base64");
-  return {
-    enquiryUrl: getSabpaisaEnquiryUrl(config.env),
-    clientCode: config.clientCode,
-    statusTransEncData
-  };
-};
-var parseSabpaisaResponse = (decryptedText) => {
-  const parsed = {};
-  const pairs = String(decryptedText || "").split("&");
-  for (const pair of pairs) {
-    if (!pair) continue;
-    const eqIdx = pair.indexOf("=");
-    if (eqIdx <= 0) continue;
-    const key = pair.slice(0, eqIdx).trim();
-    const rawValue = pair.slice(eqIdx + 1);
-    let value = rawValue;
-    try {
-      value = decodeURIComponent(rawValue.replace(/\+/g, " "));
-    } catch {
-      value = rawValue;
+    url: getSabpaisaCreatePaymentUrl(params.config.env),
+    headers: {
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+      "X-Api-Key": params.config.apiKey,
+      "X-Merchant-Id": params.config.clientCode
+    },
+    body: {
+      merchantId: params.config.clientCode,
+      merchantTxnId,
+      amount: params.amountPaise,
+      currency: "INR",
+      customerName: sanitizeFieldText(params.payerName, 60, "Customer"),
+      customerEmail: String(params.payerEmail || "").trim().toLowerCase(),
+      customerPhone: sanitizePhoneNumber(params.payerMobile),
+      returnUrl: params.returnUrl,
+      timestamp,
+      checksum
     }
-    parsed[key] = value.trim();
+  };
+};
+var buildSabpaisaEnquiryRequest = (params) => {
+  const timestamp = params.timestampSeconds ?? Math.floor(Date.now() / 1e3);
+  const merchantTxnId = String(params.merchantTxnId || "").trim();
+  const checksumInput = typeof params.amountPaise === "number" && params.amountPaise > 0 ? `${params.config.clientCode}|${merchantTxnId}|${params.amountPaise}|INR|${timestamp}` : `${params.config.clientCode}|${merchantTxnId}|${timestamp}`;
+  const checksum = computeSabpaisaHmacHex(checksumInput, params.config.secretKey);
+  return {
+    url: getSabpaisaEnquiryUrl(params.config.env),
+    headers: {
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+      "X-Api-Key": params.config.apiKey,
+      "X-Merchant-Id": params.config.clientCode
+    },
+    body: {
+      merchantId: params.config.clientCode,
+      merchantTxnId,
+      timestamp,
+      checksum
+    }
+  };
+};
+var timingSafeStringEqual = (a, b) => {
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  if (bufA.length !== bufB.length) return false;
+  return crypto3.timingSafeEqual(bufA, bufB);
+};
+var verifySabpaisaReturnSignature = (queryParams, secretKey) => {
+  const receivedSig = String(queryParams.signature || "").trim().toLowerCase();
+  if (!receivedSig || !secretKey) return false;
+  const entries = Object.entries(queryParams).filter(([key, value]) => key !== "signature" && value !== void 0 && value !== null && typeof value !== "object").map(([key, value]) => [key, String(value)]).sort(([a], [b]) => a.localeCompare(b));
+  if (entries.length === 0) return false;
+  const message = entries.map(([k, v]) => `${k}=${v}`).join("|");
+  const expectedSig = computeSabpaisaHmacHex(message, secretKey);
+  return timingSafeStringEqual(expectedSig, receivedSig);
+};
+var verifySabpaisaWebhookSignature = (params) => {
+  const header = String(params.signatureHeader || "").trim();
+  if (!header || !params.webhookSecret) {
+    return { valid: false, reason: "Missing signature header or secret." };
   }
-  return parsed;
+  const dotIdx = header.indexOf(".");
+  if (dotIdx <= 0 || dotIdx === header.length - 1) {
+    return { valid: false, reason: "Malformed signature header." };
+  }
+  const timestampStr = header.slice(0, dotIdx).trim();
+  const receivedSig = header.slice(dotIdx + 1).trim();
+  const parsedTs = Number(timestampStr);
+  if (!Number.isFinite(parsedTs) || parsedTs <= 0) {
+    return { valid: false, reason: "Invalid signature timestamp." };
+  }
+  const tsMs = parsedTs < 1e12 ? parsedTs * 1e3 : parsedTs;
+  const nowMs = params.nowMs ?? Date.now();
+  const maxSkewMs = params.maxSkewMs ?? 5 * 60 * 1e3;
+  if (Math.abs(nowMs - tsMs) > maxSkewMs) {
+    return { valid: false, reason: "Webhook signature timestamp expired." };
+  }
+  const toSign = `${timestampStr}.${params.rawBody}`;
+  const expectedBase64 = computeSabpaisaWebhookHmacBase64(toSign, params.webhookSecret);
+  if (timingSafeStringEqual(expectedBase64, receivedSig)) {
+    return { valid: true };
+  }
+  const expectedHex = computeSabpaisaHmacHex(toSign, params.webhookSecret);
+  if (timingSafeStringEqual(expectedHex, receivedSig.toLowerCase())) {
+    return { valid: true };
+  }
+  return { valid: false, reason: "Signature mismatch." };
 };
-var isSabpaisaSuccess = (params) => {
-  if (!params) return false;
-  const code = String(params.statusCode || "").trim();
-  const statusText = String(params.status || "").trim().toUpperCase();
-  return code === "0000" || statusText === "SUCCESS";
+var isSabpaisaSuccess = (record) => {
+  if (!record) return false;
+  const statusText = String(record.status || "").trim().toUpperCase();
+  const eventText = String(record.event || "").trim().toLowerCase();
+  const code = String(record.statusCode || "").trim();
+  return statusText === "SUCCESS" || eventText === "payment.success" || code === "0000";
 };
-var isSabpaisaFailure = (params) => {
-  if (!params) return false;
-  const code = String(params.statusCode || "").trim();
-  const statusText = String(params.status || "").trim().toUpperCase();
-  return code === "0300" || code === "0200" || ["FAILED", "FAILURE", "ABORTED", "CANCELLED", "USER_CANCELLED", "TIMEOUT"].includes(statusText);
+var isSabpaisaFailure = (record) => {
+  if (!record) return false;
+  const statusText = String(record.status || "").trim().toUpperCase();
+  const eventText = String(record.event || "").trim().toLowerCase();
+  const code = String(record.statusCode || "").trim();
+  return ["FAILED", "FAILURE", "EXPIRED", "TIMEOUT", "ABORTED", "CANCELLED", "USER_CANCELLED"].includes(statusText) || ["payment.failed", "payment.expired", "payment.timeout", "payment.cancelled"].includes(eventText) || code === "0300" || code === "0200";
 };
 
 // server/paymentAccess.ts
@@ -2721,17 +2708,25 @@ async function findPaidPurchase(userId, productId, purchaseId, orderId) {
   }
   return null;
 }
-function matchesSabpaisaPaymentIdentity(data, order, clientCode) {
-  const expectedAmount = Number(order?.total);
-  const rawReceived = data?.paidAmount !== void 0 && data?.paidAmount !== "" && data?.paidAmount !== "null" ? data.paidAmount : data?.amount;
-  const receivedAmount = Number(rawReceived);
+function matchesSabpaisaPaymentIdentity(record, order) {
+  const expectedAmountRupees = Number(order?.total);
+  if (!record || !order || !Number.isFinite(expectedAmountRupees) || expectedAmountRupees <= 0) {
+    return false;
+  }
+  const expectedPaise = Math.round(expectedAmountRupees * 100);
   const expectedTxnId = order?.sabpaisaClientTxnId || order?.transactionId || order?.orderNumber || order?.id;
-  return Boolean(
-    data && order && expectedTxnId && data.clientTxnId === expectedTxnId && (!data.clientCode || data.clientCode === clientCode) && Number.isFinite(expectedAmount) && expectedAmount > 0 && Number.isFinite(receivedAmount) && receivedAmount > 0 && Math.round(expectedAmount * 100) === Math.round(receivedAmount * 100)
-  );
+  if (!expectedTxnId || !record.merchantTxnId || record.merchantTxnId !== expectedTxnId) {
+    return false;
+  }
+  const rawAmount = Number(record.amountValue);
+  if (!Number.isFinite(rawAmount) || rawAmount <= 0) {
+    return false;
+  }
+  const receivedPaise = record.amountUnit === "paise" ? Math.round(rawAmount) : Math.round(rawAmount * 100);
+  return receivedPaise === expectedPaise;
 }
-function matchesVerifiedSabpaisaPayment(data, order, clientCode) {
-  return matchesSabpaisaPaymentIdentity(data, order, clientCode) && isSabpaisaSuccess(data);
+function matchesVerifiedSabpaisaPayment(record, order) {
+  return matchesSabpaisaPaymentIdentity(record, order) && isSabpaisaSuccess(record);
 }
 
 // server/purchaseEmail.ts
@@ -3025,7 +3020,12 @@ app.use(cors({
   credentials: true
 }));
 app.use(cookieParser());
-app.use(express.json({ limit: "100kb" }));
+app.use(express.json({
+  limit: "100kb",
+  verify: (req, _res, buf) => {
+    req.rawBody = buf.toString("utf8");
+  }
+}));
 app.use(express.urlencoded({ extended: true }));
 var authRateLimiter = async (req, res, next) => {
   try {
@@ -3555,11 +3555,11 @@ app.post("/api/payments/sabpaisa/initiate", requireAuth, async (req, res) => {
     if (!phone || phone.length !== 10) {
       return res.status(400).json({ success: false, message: "Valid 10-digit mobile number is required for payment." });
     }
-    const amountObj = formatSabpaisaAmount(order.total ?? order.amount ?? 0);
+    const amountObj = toSabpaisaAmountPaise(order.total ?? order.amount ?? 0);
     if (!amountObj.valid) {
       return res.status(400).json({ success: false, message: "Invalid order amount. Amount must be a positive number." });
     }
-    const amount = amountObj.formatted;
+    const amountPaise = amountObj.paise;
     const clientTxnId = `${order.orderNumber || "ORD"}_${Date.now()}`.replace(/[^a-zA-Z0-9_-]/g, "").substring(0, 35);
     const rawName = order.customer?.fullName || order.customerName || "Customer";
     const payerName = sanitizeFieldText(String(rawName), 60, "Customer");
@@ -3571,16 +3571,59 @@ app.post("/api/payments/sabpaisa/initiate", requireAuth, async (req, res) => {
     const initiatedAt = (/* @__PURE__ */ new Date()).toISOString();
     const buyerIp = getPaymentRequestIp(req);
     const baseAppUrl = getHostUrl(req);
-    const callbackUrl = `${baseAppUrl}/api/payments/sabpaisa/callback`;
-    const { gatewayUrl, clientCode, encData } = buildSabpaisaRequestPayload({
+    const returnUrl = `${baseAppUrl}/api/payments/sabpaisa/callback`;
+    const spReq = buildSabpaisaCreatePaymentRequest({
       payerName,
       payerEmail: email,
       payerMobile: phone,
-      clientTxnId,
-      amount,
-      callbackUrl,
+      merchantTxnId: clientTxnId,
+      amountPaise,
+      returnUrl,
       config: spConfig
     });
+    let spRes;
+    try {
+      spRes = await fetch(spReq.url, {
+        method: "POST",
+        headers: spReq.headers,
+        body: JSON.stringify(spReq.body),
+        signal: AbortSignal.timeout(12e3)
+      });
+    } catch {
+      return res.status(502).json({
+        success: false,
+        message: "Could not reach SabPaisa payment gateway. Please try again."
+      });
+    }
+    let spJson = null;
+    try {
+      spJson = await spRes.json();
+    } catch {
+      spJson = null;
+    }
+    const rawCheckoutUrl = String(
+      spJson?.checkoutUrl || spJson?.data?.checkoutUrl || spJson?.paymentUrl || spJson?.data?.paymentUrl || ""
+    ).trim();
+    const paymentId = String(
+      spJson?.paymentId || spJson?.data?.paymentId || spJson?.transaction_id || spJson?.data?.transaction_id || ""
+    ).trim();
+    let validatedCheckoutUrl = "";
+    if (rawCheckoutUrl) {
+      try {
+        const parsed = new URL(rawCheckoutUrl);
+        if (parsed.protocol === "https:") {
+          validatedCheckoutUrl = parsed.toString();
+        }
+      } catch {
+        validatedCheckoutUrl = "";
+      }
+    }
+    if (!spRes.ok || !validatedCheckoutUrl) {
+      return res.status(502).json({
+        success: false,
+        message: String(spJson?.message || "SabPaisa could not create a checkout session.").slice(0, 200)
+      });
+    }
     order.customer = { ...order.customer, country: "India" };
     order.paymentInitiatedAt = initiatedAt;
     order.paymentInitiationIp = buyerIp || null;
@@ -3590,6 +3633,7 @@ app.post("/api/payments/sabpaisa/initiate", requireAuth, async (req, res) => {
     order.termsDocumentUrl = `${baseAppUrl}/terms`;
     order.transactionId = clientTxnId;
     order.sabpaisaClientTxnId = clientTxnId;
+    if (paymentId) order.sabpaisaPaymentId = paymentId;
     order.paymentProvider = "SabPaisa";
     order.status = "PENDING_PAYMENT";
     order.paymentStatus = "PENDING";
@@ -3601,15 +3645,19 @@ app.post("/api/payments/sabpaisa/initiate", requireAuth, async (req, res) => {
       eventType: "SABPAISA_INITIATED",
       eventStatus: "PENDING",
       source: "API",
-      metadata: { clientTxnId, amount, environment: spConfig.env },
+      metadata: {
+        clientTxnId,
+        paymentId: paymentId || void 0,
+        amountPaise,
+        environment: spConfig.env
+      },
       ip: buyerIp || req.ip,
       userAgent: req.headers["user-agent"]
     }).catch(() => void 0);
     return res.json({
       success: true,
-      gatewayUrl,
-      clientCode,
-      encData,
+      checkoutUrl: validatedCheckoutUrl,
+      paymentId: paymentId || void 0,
       environment: spConfig.env,
       orderId: order.id,
       clientTxnId
@@ -3833,20 +3881,19 @@ async function verifyAndSyncSabpaisaOrder(orderIdOrTxnId, source = "SABPAISA_REC
   if (String(globalOrder.paymentStatus).toUpperCase() === "PAID") {
     return completeVerifiedSabpaisaOrder(globalOrder.id, globalOrder.transactionId, source);
   }
-  const clientTxnId = globalOrder.sabpaisaClientTxnId || globalOrder.transactionId || globalOrder.orderNumber || globalOrder.id;
-  const { enquiryUrl, clientCode, statusTransEncData } = buildSabpaisaStatusEnquiryPayload({
-    clientTxnId,
+  const merchantTxnId = globalOrder.sabpaisaClientTxnId || globalOrder.transactionId || globalOrder.orderNumber || globalOrder.id;
+  const expectedAmount = toSabpaisaAmountPaise(globalOrder.total ?? globalOrder.amount ?? 0);
+  const enqReq = buildSabpaisaEnquiryRequest({
+    merchantTxnId,
+    amountPaise: expectedAmount.valid ? expectedAmount.paise : void 0,
     config: spConfig
   });
   let verifyRes;
   try {
-    verifyRes = await fetch(enquiryUrl, {
+    verifyRes = await fetch(enqReq.url, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-      },
-      body: JSON.stringify({ clientCode, statusTransEncData }),
+      headers: enqReq.headers,
+      body: JSON.stringify(enqReq.body),
       signal: AbortSignal.timeout(1e4)
     });
   } catch {
@@ -3861,18 +3908,22 @@ async function verifyAndSyncSabpaisaOrder(orderIdOrTxnId, source = "SABPAISA_REC
   } catch {
     return { success: false, status: "PENDING", orderId: globalOrder.id, retryable: true, message: "Payment gateway response could not be verified. Please retry." };
   }
-  const encryptedStatusPayload = String(verifyData?.statusResponseData || verifyData?.encResponse || "").trim();
-  if (!encryptedStatusPayload) {
+  const data = verifyData?.data && typeof verifyData.data === "object" ? verifyData.data : verifyData;
+  if (!data || typeof data !== "object") {
     return { success: false, status: "PENDING", orderId: globalOrder.id, message: "Payment has not been verified for this order." };
   }
-  let payment;
-  try {
-    const decryptedText = decryptSabpaisaPayload(encryptedStatusPayload, spConfig.authKey, spConfig.authIV);
-    payment = parseSabpaisaResponse(decryptedText);
-  } catch {
-    return { success: false, status: "PENDING", orderId: globalOrder.id, message: "Payment gateway response could not be decrypted." };
-  }
-  if (!matchesSabpaisaPaymentIdentity(payment, globalOrder, spConfig.clientCode)) {
+  const payment = {
+    merchantTxnId: String(data.merchantTxnId || data.merchant_txn_id || "").trim(),
+    paymentId: String(data.paymentId || data.txn_id || data.transaction_id || "").trim() || void 0,
+    txnId: String(data.txn_id || data.transaction_id || data.paymentId || "").trim() || void 0,
+    bankTxnId: String(data.bankTxnId || data.bank_txn_id || "").trim() || void 0,
+    status: String(data.status || verifyData?.status || "").trim(),
+    statusCode: String(data.statusCode || verifyData?.statusCode || "").trim() || void 0,
+    amountValue: data.paidAmount ?? data.paid_amount ?? data.amount ?? data.request_amount,
+    amountUnit: data.paidAmount !== void 0 || data.amount !== void 0 ? "paise" : "rupees",
+    paymentMode: String(data.paymentMode || data.payment_mode || "").trim() || void 0
+  };
+  if (!matchesSabpaisaPaymentIdentity(payment, globalOrder)) {
     return { success: false, status: "PENDING", orderId: globalOrder.id, message: "Payment has not been verified for this order." };
   }
   if (isSabpaisaFailure(payment)) {
@@ -3882,40 +3933,17 @@ async function verifyAndSyncSabpaisaOrder(orderIdOrTxnId, source = "SABPAISA_REC
     }
     return { success: false, status: "FAILED", orderId: globalOrder.id, message: "SabPaisa reported that this payment failed." };
   }
-  if (!matchesVerifiedSabpaisaPayment(payment, globalOrder, spConfig.clientCode)) {
+  if (!matchesVerifiedSabpaisaPayment(payment, globalOrder)) {
     return { success: false, status: "PENDING", orderId: globalOrder.id, message: "Payment is still pending at SabPaisa." };
   }
   return completeVerifiedSabpaisaOrder(
     globalOrder.id,
-    payment.sabpaisaTxnId && payment.sabpaisaTxnId !== "null" ? payment.sabpaisaTxnId : clientTxnId,
+    payment.txnId || payment.paymentId || merchantTxnId,
     source,
     payment.bankTxnId
   );
 }
-var notificationMatchesOrder = (params, order, expectedClientCode) => {
-  if (!matchesSabpaisaPaymentIdentity(params, order, expectedClientCode)) return false;
-  const orderEmail = String(order.customer?.email || order.customerEmail || "").trim().toLowerCase();
-  const payloadEmail = String(params.payerEmail || "").trim().toLowerCase();
-  if (payloadEmail && payloadEmail !== "null" && orderEmail && payloadEmail !== orderEmail) {
-    return false;
-  }
-  return true;
-};
-async function processSignedSabpaisaNotification(params, order, source) {
-  if (isSabpaisaSuccess(params)) {
-    const txnRef = params.sabpaisaTxnId && params.sabpaisaTxnId !== "null" ? params.sabpaisaTxnId : params.clientTxnId || order.sabpaisaClientTxnId || order.id;
-    return completeVerifiedSabpaisaOrder(order.id, txnRef, source, params.bankTxnId);
-  }
-  if (isSabpaisaFailure(params)) {
-    const latest = await FirebaseRtdb.getGlobalOrder(order.id);
-    if (latest?.paymentStatus === "PAID" && latest.paymentProvider === "SabPaisa" && latest.transactionId) {
-      return completeVerifiedSabpaisaOrder(order.id, latest.transactionId, source);
-    }
-    return { success: false, status: "FAILED", orderId: order.id, message: "SabPaisa reported that this payment failed." };
-  }
-  return verifyAndSyncSabpaisaOrder(order.id, source);
-}
-var recordPaymentNotification = async (req, order, params, source) => {
+var recordPaymentNotification = async (req, order, record, source) => {
   try {
     await AuditLogger.log({
       requestId: generateRequestId(),
@@ -3925,10 +3953,10 @@ var recordPaymentNotification = async (req, order, params, source) => {
       eventStatus: "PENDING",
       source,
       metadata: {
-        clientTxnId: params.clientTxnId,
-        sabpaisaTxnId: params.sabpaisaTxnId,
-        statusCode: params.statusCode,
-        gatewayStatus: String(params.status || "").slice(0, 40)
+        clientTxnId: record.merchantTxnId,
+        sabpaisaTxnId: record.txnId || record.paymentId,
+        statusCode: record.statusCode,
+        gatewayStatus: String(record.status || record.event || "").slice(0, 40)
       },
       ip: getPaymentRequestIp(req),
       userAgent: req.headers["user-agent"]
@@ -3944,28 +3972,57 @@ var handleSabpaisaCallback = async (req, res) => {
     if (!isSabpaisaConfigured(spConfig)) {
       return res.status(503).send("SabPaisa payment gateway is not configured yet.");
     }
-    const encResponse = String(req.body?.encResponse || req.query?.encResponse || "").trim();
-    if (!encResponse) {
-      return res.status(400).send("Missing encrypted payment response.");
+    const rawParams = {
+      ...req.query || {},
+      ...req.body && typeof req.body === "object" ? req.body : {}
+    };
+    const merchantTxnId = String(rawParams.merchant_txn_id || rawParams.merchantTxnId || "").trim();
+    if (!merchantTxnId) {
+      return res.status(400).send("Invalid payment response payload.");
     }
-    let params;
-    try {
-      const decryptedText = decryptSabpaisaPayload(encResponse, spConfig.authKey, spConfig.authIV);
-      params = parseSabpaisaResponse(decryptedText);
-    } catch {
-      return res.status(400).send("Invalid encrypted signature");
+    const globalOrder = await FirebaseRtdb.getGlobalOrder(merchantTxnId);
+    if (!globalOrder) {
+      return res.status(400).send("Payment notification does not match an order");
     }
-    if (!params.clientTxnId) {
-      return res.status(400).send("Invalid payment response payload");
+    const hasSignature = Boolean(String(rawParams.signature || "").trim());
+    const signatureValid = hasSignature && verifySabpaisaReturnSignature(rawParams, spConfig.secretKey);
+    if (hasSignature && !signatureValid) {
+      return res.status(400).send("Invalid payment return signature.");
     }
-    const globalOrder = await FirebaseRtdb.getGlobalOrder(params.clientTxnId);
-    if (!notificationMatchesOrder(params, globalOrder, spConfig.clientCode)) {
+    const rawAmountValue = rawParams.paid_amount ?? rawParams.amount ?? rawParams.paidAmount;
+    const returnRecord = {
+      merchantTxnId,
+      paymentId: String(rawParams.transaction_id || rawParams.txn_id || rawParams.paymentId || "").trim() || void 0,
+      txnId: String(rawParams.transaction_id || rawParams.txn_id || rawParams.paymentId || "").trim() || void 0,
+      status: String(rawParams.status || "").trim() || void 0,
+      statusCode: String(rawParams.statusCode || rawParams.status_code || "").trim() || void 0,
+      amountValue: typeof rawAmountValue === "string" || typeof rawAmountValue === "number" ? rawAmountValue : void 0,
+      amountUnit: "rupees",
+      paymentMode: String(rawParams.payment_mode || rawParams.paymentMode || "").trim() || void 0
+    };
+    if (returnRecord.amountValue !== void 0 && !matchesSabpaisaPaymentIdentity(returnRecord, globalOrder)) {
       return res.status(400).send("Payment notification does not match an order");
     }
     verifiedOrderId = globalOrder.id;
     const baseAppUrl = getHostUrl(req);
-    await recordPaymentNotification(req, globalOrder, params, "SABPAISA_CALLBACK");
-    const syncResult = await processSignedSabpaisaNotification(params, globalOrder, "SABPAISA_CALLBACK");
+    await recordPaymentNotification(req, globalOrder, returnRecord, "SABPAISA_CALLBACK");
+    let syncResult = await verifyAndSyncSabpaisaOrder(globalOrder.id, "SABPAISA_CALLBACK");
+    if (signatureValid && matchesSabpaisaPaymentIdentity(returnRecord, globalOrder)) {
+      if (syncResult.retryable && isSabpaisaSuccess(returnRecord)) {
+        syncResult = await completeVerifiedSabpaisaOrder(
+          globalOrder.id,
+          returnRecord.txnId || returnRecord.paymentId || merchantTxnId,
+          "SABPAISA_CALLBACK"
+        );
+      } else if (!syncResult.success && syncResult.status !== "REVOKED" && isSabpaisaFailure(returnRecord)) {
+        syncResult = {
+          success: false,
+          status: "FAILED",
+          orderId: globalOrder.id,
+          message: "SabPaisa reported that this payment failed."
+        };
+      }
+    }
     if (syncResult.success) {
       return res.redirect(`${baseAppUrl}/checkout?status=success&orderId=${encodeURIComponent(globalOrder.id)}`);
     }
@@ -3990,26 +4047,54 @@ app.post("/api/payments/sabpaisa/webhook", async (req, res) => {
     if (!isSabpaisaConfigured(spConfig)) {
       return res.status(503).json({ success: false, message: "Payment gateway is not configured." });
     }
-    const encResponse = String(req.body?.encResponse || req.body?.statusResponseData || "").trim();
-    if (!encResponse) {
+    const sigCheck = verifySabpaisaWebhookSignature({
+      signatureHeader: req.header("x-sabpaisa-signature"),
+      rawBody: typeof req.rawBody === "string" ? req.rawBody : JSON.stringify(req.body ?? {}),
+      webhookSecret: spConfig.webhookSecret
+    });
+    if (!sigCheck.valid) {
+      return res.status(401).json({ success: false, message: "Invalid webhook signature." });
+    }
+    const payload = req.body && typeof req.body === "object" ? req.body : {};
+    const merchantTxnId = String(payload.merchant_txn_id || payload.merchantTxnId || "").trim();
+    if (!merchantTxnId) {
       return res.status(400).json({ success: false, message: "Invalid payment notification." });
     }
-    let params;
-    try {
-      const decryptedText = decryptSabpaisaPayload(encResponse, spConfig.authKey, spConfig.authIV);
-      params = parseSabpaisaResponse(decryptedText);
-    } catch {
-      return res.status(400).json({ success: false, message: "Invalid payment notification." });
-    }
-    if (!params.clientTxnId) {
-      return res.status(400).json({ success: false, message: "Invalid payment notification." });
-    }
-    const order = await FirebaseRtdb.getGlobalOrder(params.clientTxnId);
-    if (!notificationMatchesOrder(params, order, spConfig.clientCode)) {
+    const order = await FirebaseRtdb.getGlobalOrder(merchantTxnId);
+    const record = {
+      merchantTxnId,
+      paymentId: String(payload.txn_id || payload.transaction_id || payload.paymentId || "").trim() || void 0,
+      txnId: String(payload.txn_id || payload.transaction_id || payload.paymentId || "").trim() || void 0,
+      bankTxnId: String(payload.bank_txn_id || payload.bankTxnId || "").trim() || void 0,
+      event: String(payload.event || "").trim() || void 0,
+      status: String(payload.status || "").trim() || void 0,
+      statusCode: String(payload.statusCode || payload.status_code || "").trim() || void 0,
+      amountValue: payload.paid_amount ?? payload.request_amount ?? payload.paidAmount ?? payload.amount,
+      amountUnit: payload.paid_amount !== void 0 || payload.request_amount !== void 0 ? "rupees" : "paise",
+      paymentMode: String(payload.payment_mode || payload.paymentMode || "").trim() || void 0
+    };
+    if (!matchesSabpaisaPaymentIdentity(record, order)) {
       return res.status(400).json({ success: false, message: "Payment notification does not match an order." });
     }
-    await recordPaymentNotification(req, order, params, "SABPAISA_WEBHOOK");
-    const result = await processSignedSabpaisaNotification(params, order, "SABPAISA_WEBHOOK");
+    await recordPaymentNotification(req, order, record, "SABPAISA_WEBHOOK");
+    let result;
+    if (isSabpaisaSuccess(record)) {
+      result = await completeVerifiedSabpaisaOrder(
+        order.id,
+        record.txnId || record.paymentId || merchantTxnId,
+        "SABPAISA_WEBHOOK",
+        record.bankTxnId
+      );
+    } else if (isSabpaisaFailure(record)) {
+      const latest = await FirebaseRtdb.getGlobalOrder(order.id);
+      if (latest?.paymentStatus === "PAID" && latest.paymentProvider === "SabPaisa" && latest.transactionId) {
+        result = await completeVerifiedSabpaisaOrder(order.id, latest.transactionId, "SABPAISA_WEBHOOK");
+      } else {
+        result = { success: false, status: "FAILED", orderId: order.id, message: "SabPaisa reported that this payment failed." };
+      }
+    } else {
+      result = await verifyAndSyncSabpaisaOrder(order.id, "SABPAISA_WEBHOOK");
+    }
     if (result.retryable) {
       return res.status(503).json({ success: false, status: "PENDING" });
     }

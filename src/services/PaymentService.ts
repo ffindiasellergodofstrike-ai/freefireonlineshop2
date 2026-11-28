@@ -46,9 +46,8 @@ export class PaymentService {
    */
   static async initiateSabpaisaPayment(orderId: string, agreeTerms: boolean): Promise<{
     success: boolean;
-    gatewayUrl?: string;
-    clientCode?: string;
-    encData?: string;
+    checkoutUrl?: string;
+    paymentId?: string;
     environment?: 'test' | 'prod';
     orderId?: string;
     clientTxnId?: string;

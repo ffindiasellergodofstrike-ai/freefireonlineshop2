@@ -1,5 +1,5 @@
 import { FirebaseRtdb } from './firebaseRtdb';
-import { isSabpaisaSuccess, type SabpaisaResponseParams } from './sabpaisa';
+import { isSabpaisaSuccess, type SabpaisaPaymentRecord } from './sabpaisa';
 
 export function isPaidOrderForProduct(order: any, userId: string, productId: string): boolean {
   return Boolean(
@@ -31,33 +31,34 @@ export async function findPaidPurchase(
 }
 
 export function matchesSabpaisaPaymentIdentity(
-  data: SabpaisaResponseParams | null | undefined,
+  record: SabpaisaPaymentRecord | null | undefined,
   order: any,
-  clientCode: string,
 ): boolean {
-  const expectedAmount = Number(order?.total);
-  const rawReceived = data?.paidAmount !== undefined && data?.paidAmount !== '' && data?.paidAmount !== 'null'
-    ? data.paidAmount
-    : data?.amount;
-  const receivedAmount = Number(rawReceived);
+  const expectedAmountRupees = Number(order?.total);
+  if (!record || !order || !Number.isFinite(expectedAmountRupees) || expectedAmountRupees <= 0) {
+    return false;
+  }
+  const expectedPaise = Math.round(expectedAmountRupees * 100);
   const expectedTxnId = order?.sabpaisaClientTxnId || order?.transactionId || order?.orderNumber || order?.id;
+  if (!expectedTxnId || !record.merchantTxnId || record.merchantTxnId !== expectedTxnId) {
+    return false;
+  }
 
-  return Boolean(
-    data &&
-    order &&
-    expectedTxnId &&
-    data.clientTxnId === expectedTxnId &&
-    (!data.clientCode || data.clientCode === clientCode) &&
-    Number.isFinite(expectedAmount) && expectedAmount > 0 &&
-    Number.isFinite(receivedAmount) && receivedAmount > 0 &&
-    Math.round(expectedAmount * 100) === Math.round(receivedAmount * 100)
-  );
+  const rawAmount = Number(record.amountValue);
+  if (!Number.isFinite(rawAmount) || rawAmount <= 0) {
+    return false;
+  }
+
+  const receivedPaise = record.amountUnit === 'paise'
+    ? Math.round(rawAmount)
+    : Math.round(rawAmount * 100);
+
+  return receivedPaise === expectedPaise;
 }
 
 export function matchesVerifiedSabpaisaPayment(
-  data: SabpaisaResponseParams | null | undefined,
+  record: SabpaisaPaymentRecord | null | undefined,
   order: any,
-  clientCode: string,
 ): boolean {
-  return matchesSabpaisaPaymentIdentity(data, order, clientCode) && isSabpaisaSuccess(data);
+  return matchesSabpaisaPaymentIdentity(record, order) && isSabpaisaSuccess(record);
 }

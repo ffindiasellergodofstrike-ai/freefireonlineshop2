@@ -5,29 +5,35 @@ import test from 'node:test';
 import { AuthServiceServer } from './auth';
 import { FirebaseRtdb } from './firebaseRtdb';
 import { AuditLogger } from './audit';
-import { decryptSabpaisaPayload, encryptSabpaisaPayload, parseSabpaisaResponse } from './sabpaisa';
+import { computeSabpaisaHmacHex, computeSabpaisaWebhookHmacBase64 } from './sabpaisa';
 
-const PROD_CLIENT_CODE = 'SPPROD1';
-const PROD_AUTH_KEY = '0123456789abcdef0123456789abcdef'; // 32 bytes -> AES-256-CBC
-const PROD_AUTH_IV = 'abcdef0123456789';                  // 16 bytes
+const PROD_CLIENT_CODE = 'GARE1';
+const PROD_API_KEY = 'sp_prod_demo_key_123';
+const PROD_SECRET_KEY = 'sec_prod_demo_secret_123';
 
-test('production SabPaisa initiation encrypts payload and signed notifications deliver without status enquiry lookup', async (context) => {
+const signReturnParams = (params: Record<string, string>, secretKey: string): string => {
+  const message = Object.entries(params)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}=${v}`)
+    .join('|');
+  return computeSabpaisaHmacHex(message, secretKey);
+};
+
+test('production SabPaisa PG 3.0 initiation calls /api/v2/payments and signed notifications deliver without enquiry lookup', async (context) => {
   const prevEnv = {
     SABPAISA_CLIENT_CODE: process.env.SABPAISA_CLIENT_CODE,
-    SABPAISA_TRANS_USERNAME: process.env.SABPAISA_TRANS_USERNAME,
-    SABPAISA_TRANS_PASSWORD: process.env.SABPAISA_TRANS_PASSWORD,
-    SABPAISA_AUTH_KEY: process.env.SABPAISA_AUTH_KEY,
-    SABPAISA_AUTH_IV: process.env.SABPAISA_AUTH_IV,
+    SABPAISA_API_KEY: process.env.SABPAISA_API_KEY,
+    SABPAISA_SECRET_KEY: process.env.SABPAISA_SECRET_KEY,
+    SABPAISA_WEBHOOK_SECRET: process.env.SABPAISA_WEBHOOK_SECRET,
     SABPAISA_ENV: process.env.SABPAISA_ENV,
     APP_URL: process.env.APP_URL,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL,
   };
   process.env.SABPAISA_CLIENT_CODE = PROD_CLIENT_CODE;
-  process.env.SABPAISA_TRANS_USERNAME = 'spuser_prod';
-  process.env.SABPAISA_TRANS_PASSWORD = 'sppass_prod';
-  process.env.SABPAISA_AUTH_KEY = PROD_AUTH_KEY;
-  process.env.SABPAISA_AUTH_IV = PROD_AUTH_IV;
+  process.env.SABPAISA_API_KEY = PROD_API_KEY;
+  process.env.SABPAISA_SECRET_KEY = PROD_SECRET_KEY;
+  delete process.env.SABPAISA_WEBHOOK_SECRET;
   process.env.SABPAISA_ENV = 'prod';
   process.env.APP_URL = 'https://store.example.test';
   process.env.RESEND_API_KEY = 're_synthetic';
@@ -87,27 +93,46 @@ test('production SabPaisa initiation encrypts payload and signed notifications d
         sentEmails.push(JSON.parse(init?.body));
         return Response.json({ id: `synthetic-email-${sentEmails.length}` });
       }
-      if (url === 'https://txnenquiry.sabpaisa.in/SPTxtnEnquiry/getTxnStatusByClientxnId') {
+      if (url === 'https://merchant-api.sabpaisa.in/api/v2/payments') {
+        const headers = init?.headers || {};
+        assert.equal(headers['X-Api-Key'], PROD_API_KEY);
+        assert.equal(headers['X-Merchant-Id'], PROD_CLIENT_CODE);
+        const body = JSON.parse(init?.body || '{}');
+        assert.equal(body.merchantId, PROD_CLIENT_CODE);
+        assert.equal(body.amount, 55000);
+        assert.equal(body.currency, 'INR');
+        assert.equal(body.customerName, 'Demo Buyer');
+        assert.equal(body.customerEmail, 'buyer@example.test');
+        assert.equal(body.customerPhone, '9876543210');
+        assert.equal(body.returnUrl, 'https://store.example.test/api/payments/sabpaisa/callback');
+        const expectedChecksum = computeSabpaisaHmacHex(
+          `${PROD_CLIENT_CODE}|${body.merchantTxnId}|55000|INR|${body.timestamp}`,
+          PROD_SECRET_KEY,
+        );
+        assert.equal(body.checksum, expectedChecksum);
+        return Response.json({
+          paymentId: 'pay_prod_123',
+          checkoutUrl: 'https://checkout.sabpaisa.in/pay/pay_prod_123',
+          status: 'INITIATED',
+        });
+      }
+      if (url === 'https://merchant-api.sabpaisa.in/api/v2/payments/enquiry') {
         gatewayRequests.push(url);
         if (!gatewayAvailable) throw new Error('Synthetic dashboard outage');
         const body = JSON.parse(init?.body || '{}');
-        const decryptedReq = parseSabpaisaResponse(
-          decryptSabpaisaPayload(body.statusTransEncData, PROD_AUTH_KEY, PROD_AUTH_IV),
-        );
-        const clientTxnId = decryptedReq.clientTxnId || '';
-        assert.ok(clientTxnId && orders.has(clientTxnId));
-        const statusPlain = new URLSearchParams({
-          status: 'SUCCESS',
-          statusCode: '0000',
-          clientCode: PROD_CLIENT_CODE,
-          clientTxnId,
-          amount: '550.00',
-          paidAmount: '550.00',
-          sabpaisaTxnId: `provider-${clientTxnId}`,
-        }).toString();
+        const merchantTxnId = body.merchantTxnId || '';
+        assert.ok(merchantTxnId && orders.has(merchantTxnId));
         return Response.json({
-          clientCode: PROD_CLIENT_CODE,
-          statusResponseData: encryptSabpaisaPayload(statusPlain, PROD_AUTH_KEY, PROD_AUTH_IV),
+          status: 'success',
+          data: {
+            paymentId: `pay_${merchantTxnId}`,
+            merchantTxnId,
+            amount: 55000,
+            paidAmount: 55000,
+            currency: 'INR',
+            status: 'SUCCESS',
+            paymentMode: 'UPI',
+          },
         });
       }
       return originalFetch(input, init);
@@ -127,22 +152,14 @@ test('production SabPaisa initiation encrypts payload and signed notifications d
     assert.equal(initRes.status, 200);
     const initJson = await initRes.json();
     assert.equal(initJson.success, true);
-    assert.equal(initJson.gatewayUrl, 'https://securepay.sabpaisa.in/SabPaisa/sabPaisaInit?v=1');
-    assert.equal(initJson.clientCode, PROD_CLIENT_CODE);
+    assert.equal(initJson.checkoutUrl, 'https://checkout.sabpaisa.in/pay/pay_prod_123');
+    assert.equal(initJson.paymentId, 'pay_prod_123');
     assert.equal(initJson.environment, 'prod');
 
-    const decryptedInit = parseSabpaisaResponse(
-      decryptSabpaisaPayload(initJson.encData, PROD_AUTH_KEY, PROD_AUTH_IV),
-    );
-    assert.equal(decryptedInit.payerName, 'Demo Buyer');
-    assert.equal(decryptedInit.payerEmail, 'buyer@example.test');
-    assert.equal(decryptedInit.payerMobile, '9876543210');
-    assert.equal(decryptedInit.amount, '550.00');
-    assert.equal(decryptedInit.clientCode, PROD_CLIENT_CODE);
-    assert.equal(decryptedInit.callbackUrl, 'https://store.example.test/api/payments/sabpaisa/callback');
     assert.equal(orders.get('prod-initiate-1').termsAccepted, true);
     assert.equal(orders.get('prod-initiate-1').paymentInitiationIp, '127.0.0.1');
     assert.equal(orders.get('prod-initiate-1').paymentProvider, 'SabPaisa');
+    assert.equal(orders.get('prod-initiate-1').sabpaisaPaymentId, 'pay_prod_123');
     assert.equal(orders.get('prod-initiate-1').requestId, 'synthetic-request-1');
 
     const manual = await originalFetch(`${base}/api/payments/sabpaisa/reconcile/prod-manual-1`, {
@@ -154,29 +171,31 @@ test('production SabPaisa initiation encrypts payload and signed notifications d
     assert.equal(orders.get('prod-manual-1').emailDelivery.status, 'sent');
     gatewayAvailable = false;
 
-    const makeEncryptedPayload = (clientTxnId: string) => encryptSabpaisaPayload(
-      new URLSearchParams({
-        payerName: 'Demo Buyer',
-        payerEmail: 'buyer@example.test',
-        payerMobile: '9876543210',
-        clientTxnId,
-        amount: '550.00',
-        paidAmount: '550.00',
-        clientCode: PROD_CLIENT_CODE,
+    const sendSignedWebhook = (merchantTxnId: string) => {
+      const rawBody = JSON.stringify({
+        event: 'payment.success',
+        txn_id: `SP-${merchantTxnId}`,
+        merchant_txn_id: merchantTxnId,
         status: 'SUCCESS',
-        statusCode: '0000',
-        sabpaisaTxnId: `SP-${clientTxnId}`,
-        bankTxnId: `BANK-${clientTxnId}`,
-      }).toString(),
-      PROD_AUTH_KEY,
-      PROD_AUTH_IV,
-    );
+        request_amount: '550.00',
+        paid_amount: '550.00',
+        currency: 'INR',
+        payment_mode: 'UPI',
+        bank_txn_id: `BANK-${merchantTxnId}`,
+      });
+      const ts = String(Math.floor(Date.now() / 1000));
+      const sig = computeSabpaisaWebhookHmacBase64(`${ts}.${rawBody}`, PROD_SECRET_KEY);
+      return originalFetch(`${base}/api/payments/sabpaisa/webhook`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-SabPaisa-Signature': `${ts}.${sig}`,
+        },
+        body: rawBody,
+      });
+    };
 
-    const notify = () => originalFetch(`${base}/api/payments/sabpaisa/webhook`, {
-      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ encResponse: makeEncryptedPayload('prod-webhook-1') }),
-    });
-    assert.equal((await notify()).status, 200);
+    assert.equal((await sendSignedWebhook('prod-webhook-1')).status, 200);
     assert.equal(orders.get('prod-webhook-1').paymentStatus, 'PAID');
     assert.equal(orders.get('prod-webhook-1').deliveryStatus, 'DELIVERED');
     assert.equal(orders.get('prod-webhook-1').emailDelivery.status, 'sent');
@@ -185,15 +204,25 @@ test('production SabPaisa initiation encrypts payload and signed notifications d
     assert.equal(purchases.length, 2);
     assert.equal(downloads.length, 2);
     assert.equal(sentEmails.length, 2);
-    assert.equal((await notify()).status, 200);
+    assert.equal((await sendSignedWebhook('prod-webhook-1')).status, 200);
     assert.equal(gatewayRequests.length, 1);
     assert.equal(purchases.length, 2);
     assert.equal(downloads.length, 2);
     assert.equal(sentEmails.length, 2);
 
-    const callback = await originalFetch(`${base}/api/payments/sabpaisa/callback`, {
-      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ encResponse: makeEncryptedPayload('prod-callback-1') }),
+    const callbackParams: Record<string, string> = {
+      transaction_id: 'SP-prod-callback-1',
+      merchant_txn_id: 'prod-callback-1',
+      status: 'SUCCESS',
+      amount: '550.00',
+      paid_amount: '550.00',
+      payment_mode: 'UPI',
+      timestamp: String(Date.now()),
+    };
+    const callbackSig = signReturnParams(callbackParams, PROD_SECRET_KEY);
+    const callbackQuery = new URLSearchParams({ ...callbackParams, signature: callbackSig }).toString();
+    const callback = await originalFetch(`${base}/api/payments/sabpaisa/callback?${callbackQuery}`, {
+      method: 'GET',
       redirect: 'manual',
     });
     assert.equal(callback.status, 302);
@@ -203,7 +232,7 @@ test('production SabPaisa initiation encrypts payload and signed notifications d
     assert.equal(sentEmails.length, 3);
     assert.equal(sentEmails[2].to, 'buyer@example.test');
     assert.equal(sentEmails[2].attachments[0].filename, 'invoice-prod-callback-1.pdf');
-    assert.equal(gatewayRequests.length, 1);
+    assert.equal(gatewayRequests.length, 2);
   } finally {
     globalThis.fetch = originalFetch;
     for (const [key, val] of Object.entries(prevEnv)) {
