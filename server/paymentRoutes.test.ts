@@ -64,7 +64,7 @@ test('HTTP SabPaisa PG 3.0 payment flow denies unpaid downloads and unverified p
     paymentId: 'pay_demo_1',
     merchantTxnId: order.sabpaisaClientTxnId,
     amount: 55000,
-    paidAmount: 55000,
+    paidAmount: 550,
     currency: 'INR',
     status: 'PENDING',
   };
@@ -117,8 +117,7 @@ test('HTTP SabPaisa PG 3.0 payment flow denies unpaid downloads and unverified p
         assert.equal(headers['X-Api-Key'], TEST_API_KEY);
         assert.equal(headers['X-Merchant-Id'], TEST_CLIENT_CODE);
         const body = JSON.parse(init?.body || '{}');
-        assert.equal(body.merchantId, TEST_CLIENT_CODE);
-        assert.ok(body.checksum);
+        assert.equal(body.clientCode, TEST_CLIENT_CODE);
         if (!gatewayAvailable) throw new Error('Synthetic gateway outage');
         return Response.json({
           status: 'success',
@@ -227,10 +226,14 @@ test('HTTP SabPaisa PG 3.0 payment flow denies unpaid downloads and unverified p
     assert.equal((await webhook('payment.success', 'SUCCESS', {}, '1700000000.invalid')).status, 401);
     assert.equal((await webhook('payment.success', 'SUCCESS', { paid_amount: '5.50', request_amount: '5.50' })).status, 400);
     // Invalid return signature must be rejected
-    assert.equal((await callback('SUCCESS', { signature: '0'.repeat(64) })).status, 400);
+    assert.match((await callback('SUCCESS', { signature: '0'.repeat(64) })).headers.get('location') || '', /status=unknown/);
+    assert.equal(storedOrder.paymentStatus, 'PENDING');
 
     assert.match((await callback('PENDING')).headers.get('location') || '', /status=pending/);
-    assert.match((await callback('FAILED')).headers.get('location') || '', /status=failed/);
+    assert.match((await callback('FAILED')).headers.get('location') || '', /status=pending/);
+    gatewayPayment = { merchantTxnId: order.sabpaisaClientTxnId, amountPaise: 55000, paidAmount: 0, status: 'EXPIRED' };
+    assert.match((await callback('EXPIRED', { paid_amount: '0.00' })).headers.get('location') || '', /status=expired/);
+    assert.equal(storedOrder.paymentStatus, 'PENDING');
     assert.equal(storedOrder.paymentStatus, 'PENDING');
     assert.equal((await request('/api/payments/sabpaisa/initiate', 'buyer', {
       orderId: order.id, agreeTerms: true,
@@ -242,7 +245,7 @@ test('HTTP SabPaisa PG 3.0 payment flow denies unpaid downloads and unverified p
       paymentId: 'pay_demo_2',
       merchantTxnId: 'another-order',
       amount: 55000,
-      paidAmount: 55000,
+      paidAmount: 550,
       status: 'SUCCESS',
     };
     assert.equal((await (await reconcile()).json()).success, false);
@@ -251,7 +254,7 @@ test('HTTP SabPaisa PG 3.0 payment flow denies unpaid downloads and unverified p
       paymentId: 'pay_demo_2',
       merchantTxnId: order.sabpaisaClientTxnId,
       amount: 550,
-      paidAmount: 550,
+      paidAmount: 5.5,
       status: 'SUCCESS',
     };
     assert.equal((await (await reconcile()).json()).success, false);
@@ -261,7 +264,7 @@ test('HTTP SabPaisa PG 3.0 payment flow denies unpaid downloads and unverified p
       paymentId: 'pay_demo_2',
       merchantTxnId: order.sabpaisaClientTxnId,
       amount: 55000,
-      paidAmount: 55000,
+      paidAmount: 550,
       status: 'FAILED',
     };
     assert.equal((await (await reconcile()).json()).status, 'FAILED');
@@ -274,10 +277,11 @@ test('HTTP SabPaisa PG 3.0 payment flow denies unpaid downloads and unverified p
     });
     assert.equal(manualPaid.status, 400);
 
-    // Even if enquiry endpoint temporarily fails, valid signed return callback completes payment cleanly
+    // A valid signed browser return remains pending if enquiry fails; authenticated webhook confirms payment.
     gatewayAvailable = false;
     const paidCallback = await callback('SUCCESS');
-    assert.match(paidCallback.headers.get('location') || '', /status=success/);
+    assert.match(paidCallback.headers.get('location') || '', /status=pending/);
+    assert.equal(storedOrder.paymentStatus, 'PENDING');
     assert.doesNotMatch(paidCallback.headers.get('location') || '', /attacker\.example/);
     assert.equal((await webhook('payment.success', 'SUCCESS')).status, 200);
     assert.equal(storedOrder.paymentStatus, 'PAID');
@@ -299,7 +303,7 @@ test('HTTP SabPaisa PG 3.0 payment flow denies unpaid downloads and unverified p
     assert.equal(purchases[0].downloadCount, 2);
     assert.deepEqual(
       gatewayRequests,
-      Array(8).fill('https://staging-sb-merchant-api.sabpaisa.in/api/v2/payments/enquiry'),
+      Array(9).fill('https://staging-sb-merchant-api.sabpaisa.in/api/v2/payments/enquiry'),
     );
 
     assert.match((await callback('FAILED')).headers.get('location') || '', /status=success/);

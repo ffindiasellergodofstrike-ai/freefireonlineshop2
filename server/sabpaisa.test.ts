@@ -62,10 +62,7 @@ test('SabPaisa PG 3.0 status enquiry builder, returnUrl HMAC, webhook signature,
   });
   assert.equal(enquiry.url, 'https://merchant-api.sabpaisa.in/api/v2/payments/enquiry');
   assert.equal(enquiry.headers['X-Api-Key'], 'sp_test_key_12345');
-  assert.equal(
-    enquiry.body.checksum,
-    computeSabpaisaHmacHex('GARE1|ORD_1001|55000|INR|1707840010', TEST_CONFIG.secretKey),
-  );
+  assert.deepEqual(enquiry.body, { clientCode: 'GARE1', merchantTxnId: 'ORD_1001' });
 
   // Return URL signature verification
   const returnFields: Record<string, string> = {
@@ -83,6 +80,7 @@ test('SabPaisa PG 3.0 status enquiry builder, returnUrl HMAC, webhook signature,
     .join('|');
   const signature = computeSabpaisaHmacHex(sortedMsg, TEST_CONFIG.secretKey);
   assert.equal(verifySabpaisaReturnSignature({ ...returnFields, signature }, TEST_CONFIG.secretKey), true);
+  assert.equal(verifySabpaisaReturnSignature({ ...returnFields, path: 'payments/sabpaisa/callback', signature }, TEST_CONFIG.secretKey), true);
   assert.equal(verifySabpaisaReturnSignature({ ...returnFields, paid_amount: '5.50', signature }, TEST_CONFIG.secretKey), false);
 
   // Webhook signature verification

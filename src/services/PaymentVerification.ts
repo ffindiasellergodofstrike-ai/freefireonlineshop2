@@ -21,7 +21,7 @@ export type ReconciliationResult = {
 export type PaymentVerificationResult =
   | { kind: 'paid'; order: Order }
   | { kind: 'pending'; message?: string }
-  | { kind: 'failed'; message: string }
+  | { kind: 'failed' | 'expired'; message: string }
   | { kind: 'auth_required' };
 
 /** The browser callback is only a hint; payment comes from the server order. */
@@ -34,10 +34,11 @@ export async function verifyReturnedPayment(
 
   const result = await reconcile();
   if (result.httpStatus === 401) return { kind: 'auth_required' };
-  if (result.success || result.status === 'FAILED' || result.status === 'REVOKED') {
+  if (result.success || result.status === 'FAILED' || result.status === 'EXPIRED' || result.status === 'REVOKED') {
     order = await getOrder();
     if (isConfirmedPaidOrder(order)) return { kind: 'paid', order };
   }
+  if (result.status === 'EXPIRED') return { kind: 'expired', message: result.message || 'The payment session expired.' };
   if (result.status === 'REVOKED' || result.status === 'FAILED') {
     return { kind: 'failed', message: result.message || 'The payment gateway did not confirm this payment.' };
   }

@@ -150,39 +150,19 @@ export const buildSabpaisaEnquiryRequest = (params: {
   config: SabpaisaConfig;
   amountPaise?: number;
   timestampSeconds?: number;
-}): {
-  url: string;
-  headers: Record<string, string>;
+}) => ({
+  url: getSabpaisaEnquiryUrl(params.config.env),
+  headers: {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    'X-Api-Key': params.config.apiKey,
+    'X-Merchant-Id': params.config.clientCode,
+  },
   body: {
-    merchantId: string;
-    merchantTxnId: string;
-    timestamp: number;
-    checksum: string;
-  };
-} => {
-  const timestamp = params.timestampSeconds ?? Math.floor(Date.now() / 1000);
-  const merchantTxnId = String(params.merchantTxnId || '').trim();
-  const checksumInput = typeof params.amountPaise === 'number' && params.amountPaise > 0
-    ? `${params.config.clientCode}|${merchantTxnId}|${params.amountPaise}|INR|${timestamp}`
-    : `${params.config.clientCode}|${merchantTxnId}|${timestamp}`;
-  const checksum = computeSabpaisaHmacHex(checksumInput, params.config.secretKey);
-
-  return {
-    url: getSabpaisaEnquiryUrl(params.config.env),
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      'X-Api-Key': params.config.apiKey,
-      'X-Merchant-Id': params.config.clientCode,
-    },
-    body: {
-      merchantId: params.config.clientCode,
-      merchantTxnId,
-      timestamp,
-      checksum,
-    },
-  };
-};
+    clientCode: params.config.clientCode,
+    merchantTxnId: String(params.merchantTxnId || '').trim(),
+  },
+});
 
 export const timingSafeStringEqual = (a: string, b: string): boolean => {
   const bufA = Buffer.from(a, 'utf8');
@@ -198,14 +178,11 @@ export const verifySabpaisaReturnSignature = (
   const receivedSig = String(queryParams.signature || '').trim().toLowerCase();
   if (!receivedSig || !secretKey) return false;
 
-  const entries = Object.entries(queryParams)
-    .filter(([key, value]) => key !== 'signature' && value !== undefined && value !== null && typeof value !== 'object')
-    .map(([key, value]) => [key, String(value)] as [string, string])
-    .sort(([a], [b]) => a.localeCompare(b));
-
-  if (entries.length === 0) return false;
-
-  const message = entries.map(([k, v]) => `${k}=${v}`).join('|');
+  // Only SabPaisa's documented fields are signed; Vercel adds its own path query parameter.
+  const keys = ['amount', 'merchant_txn_id', 'paid_amount', 'payment_mode', 'status', 'timestamp', 'transaction_id'];
+  if (!/^[a-f0-9]{64}$/.test(receivedSig) ||
+      keys.some(key => typeof queryParams[key] !== 'string' && typeof queryParams[key] !== 'number')) return false;
+  const message = keys.map(key => `${key}=${queryParams[key]}`).join('|');
   const expectedSig = computeSabpaisaHmacHex(message, secretKey);
   return timingSafeStringEqual(expectedSig, receivedSig);
 };

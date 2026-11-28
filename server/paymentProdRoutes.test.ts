@@ -129,7 +129,7 @@ test('production SabPaisa PG 3.0 initiation calls /api/v2/payments and signed no
             paymentId: `pay_${merchantTxnId}`,
             merchantTxnId,
             amount: 55000,
-            paidAmount: 55000,
+            paidAmount: 550,
             currency: 'INR',
             status: 'SUCCESS',
             paymentMode: 'UPI',
@@ -212,6 +212,7 @@ test('production SabPaisa PG 3.0 initiation calls /api/v2/payments and signed no
     assert.equal(downloads.length, 2);
     assert.equal(sentEmails.length, 2);
 
+    gatewayAvailable = true;
     const callbackParams: Record<string, string> = {
       transaction_id: 'SP-prod-callback-1',
       merchant_txn_id: 'prod-callback-1',
@@ -227,7 +228,7 @@ test('production SabPaisa PG 3.0 initiation calls /api/v2/payments and signed no
       method: 'GET',
       redirect: 'manual',
     });
-    assert.equal(callback.status, 302);
+    assert.equal(callback.status, 303);
     assert.match(callback.headers.get('location') || '', /status=success/);
     assert.equal(orders.get('prod-callback-1').deliveryStatus, 'DELIVERED');
     assert.equal(orders.get('prod-callback-1').emailDelivery.status, 'sent');

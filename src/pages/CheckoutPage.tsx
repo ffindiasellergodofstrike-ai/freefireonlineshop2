@@ -45,8 +45,7 @@ export const CheckoutPage: React.FC = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
   const [verificationError, setVerificationError] = useState<string | null>(null);
-  const [paymentView, setPaymentView] = useState<'checking' | 'pending' | 'failed'>(() =>
-    searchParams.status === 'failed' ? 'failed' : searchParams.status === 'pending' ? 'pending' : 'checking');
+  const [paymentView, setPaymentView] = useState<'checking' | 'pending' | 'failed' | 'expired'>('checking');
 
   // Handle Redirect Back from SabPaisa
   useEffect(() => {
@@ -54,13 +53,13 @@ export const CheckoutPage: React.FC = () => {
     const status = searchParams.status;
     const orderId = searchParams.orderId;
 
-    if ((status === 'success' || status === 'pending' || status === 'failed') && orderId) {
+    if (['success', 'pending', 'failed', 'expired'].includes(status || '') && orderId) {
       let retryTimer: number | undefined;
       let lastVerificationMessage: string | undefined;
       const verificationStartedAt = Date.now();
       const canRetry = (attempt: number) => attempt < 14 && Date.now() - verificationStartedAt < 60_000;
       setVerificationError(null);
-      setPaymentView(status === 'failed' ? 'failed' : status === 'pending' ? 'pending' : 'checking');
+      setPaymentView('checking');
 
       const poll = async (attempt: number) => {
         try {
@@ -78,7 +77,7 @@ export const CheckoutPage: React.FC = () => {
           );
           if (isCancelled) return;
           if (outcome.kind === 'auth_required') {
-            setPaymentView(status === 'failed' ? 'failed' : 'pending');
+            setPaymentView('pending');
             setVerificationError('We could not verify this browser session automatically. Please check your email inbox for your invoice and download links, or refresh your dashboard.');
             return;
           }
@@ -98,8 +97,8 @@ export const CheckoutPage: React.FC = () => {
             showToast('success', 'Payment Successful', 'Your payment is confirmed and products have been delivered.');
             return;
           }
-          if (outcome.kind === 'failed') {
-            setPaymentView('failed');
+          if (outcome.kind === 'failed' || outcome.kind === 'expired') {
+            setPaymentView(outcome.kind);
             setVerificationError(outcome.message);
             // A concurrent webhook can still confirm a payment after this callback.
             if (attempt < 3 && canRetry(attempt)) {
@@ -107,7 +106,7 @@ export const CheckoutPage: React.FC = () => {
             }
             return;
           }
-          setPaymentView((current) => status === 'failed' && current === 'failed' ? 'failed' : 'pending');
+          setPaymentView('pending');
           if (canRetry(attempt)) {
             lastVerificationMessage = outcome.message || lastVerificationMessage;
             retryTimer = window.setTimeout(() => { void poll(attempt + 1); }, 2000);
@@ -117,7 +116,7 @@ export const CheckoutPage: React.FC = () => {
           }
         } catch {
           if (isCancelled) return;
-          setPaymentView(status === 'failed' ? 'failed' : 'pending');
+          setPaymentView('pending');
           if (canRetry(attempt)) {
             retryTimer = window.setTimeout(() => { void poll(attempt + 1); }, 2000);
           } else {
@@ -378,11 +377,13 @@ export const CheckoutPage: React.FC = () => {
   }
 
   // The URL is a hint; order and gateway state decide the visible result.
-  const isReturningFromGateway = ['success', 'pending', 'failed'].includes(searchParams.status || '') &&
-    Boolean(searchParams.orderId);
+  const isReturningFromGateway = (['success', 'pending', 'failed', 'expired'].includes(searchParams.status || '') &&
+    Boolean(searchParams.orderId)) || searchParams.status === 'unknown';
   if (isReturningFromGateway) {
-    const failed = paymentView === 'failed';
-    const checking = paymentView === 'checking';
+    const unknown = searchParams.status === 'unknown';
+    const expired = paymentView === 'expired';
+    const failed = paymentView === 'failed' || expired;
+    const checking = paymentView === 'checking' && !unknown;
     return (
       <div className="max-w-4xl mx-auto px-4 py-12 sm:py-16 text-center space-y-6 min-w-0">
         <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto ${failed ? 'bg-red-50 text-red-600' : checking ? 'bg-blue-50 text-blue-600' : 'bg-amber-50 text-amber-600'}`}>
@@ -390,10 +391,10 @@ export const CheckoutPage: React.FC = () => {
         </div>
         <div className="space-y-2">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 break-words">
-            {failed ? 'Payment Failed' : checking ? 'Checking Payment Status' : 'Payment Pending'}
+            {unknown ? 'Payment Status Unavailable' : expired ? 'Payment Expired' : failed ? 'Payment Failed' : checking ? 'Checking Payment Status' : 'Payment Pending'}
           </h1>
           <p className="text-slate-600 max-w-lg mx-auto text-sm leading-relaxed">
-            {failed
+            {unknown ? 'We could not match this payment return. Check your orders before attempting another payment.' : expired ? 'The payment session expired. Check your order and bank status before starting a new checkout.' : failed
               ? 'The gateway reported an unsuccessful payment. No download access was granted. If you were charged, your saved order will update when SabPaisa confirms the final result.'
               : checking
                 ? 'Loading the latest result for your order.'
@@ -401,13 +402,14 @@ export const CheckoutPage: React.FC = () => {
           </p>
         </div>
         {verificationError && <p className={`max-w-md mx-auto p-4 rounded-xl text-sm break-words ${failed ? 'bg-red-50 text-red-800 border border-red-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}`}>{verificationError}</p>}
-        <div className="flex justify-center max-w-md mx-auto">
+        <div className="flex flex-wrap justify-center gap-3 max-w-md mx-auto">
+          {failed && <button onClick={() => navigate('/checkout')} className="px-5 py-3 bg-blue-600 text-white font-semibold rounded-lg min-h-[44px]">Return to Checkout</button>}
           <button onClick={() => navigate('/account')}
             className="px-5 py-3 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 font-semibold rounded-lg min-h-[44px] cursor-pointer">
             View My Orders
           </button>
         </div>
-        <p className="text-xs text-slate-500 break-all">Order: {searchParams.orderId}</p>
+        {searchParams.orderId && <p className="text-xs text-slate-500 break-all">Order: {searchParams.orderId}</p>}
       </div>
     );
   }

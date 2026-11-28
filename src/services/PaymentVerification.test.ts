@@ -54,3 +54,8 @@ test('a failed gateway report yields failure only when the order has not become 
   );
   assert.equal(outcome.kind, 'paid');
 });
+
+test('verified expired result remains distinct from payment failure', async () => {
+  const result = await verifyReturnedPayment(async () => null, async () => ({ httpStatus: 200, status: 'EXPIRED', success: false }));
+  assert.equal(result.kind, 'expired');
+});
