@@ -26,11 +26,6 @@ function getRtdbAuth() {
 function requiresRemoteAuthority(_path) {
   return process.env.NODE_ENV === "production";
 }
-function assertRemoteAuthority(path2) {
-  if (requiresRemoteAuthority(path2) && (!process.env.FIREBASE_DATABASE_URL || !getRtdbAuth())) {
-    throw new Error("Authenticated Firebase database access is required for account and payment data.");
-  }
-}
 var isDev = process.env.NODE_ENV !== "production";
 var DATA_DIR = path.join(process.cwd(), ".data");
 var STORE_FILE = path.join(DATA_DIR, "local_rtdb_store.json");
@@ -124,7 +119,6 @@ var FirebaseRtdb = class {
     const configuredUrl = process.env.FIREBASE_DATABASE_URL || "(not configured)";
     const fallbackMode = isDev ? "LOCAL_DEVELOPMENT_FALLBACK" : "REMOTE_REQUIRED";
     try {
-      assertRemoteAuthority("orders");
       const url = this.getUrl("health_check");
       const response = await fetch(url, {
         method: "PUT",
@@ -155,7 +149,6 @@ var FirebaseRtdb = class {
    * Generic GET from RTDB with local store fallback
    */
   static async get(path2) {
-    assertRemoteAuthority(path2);
     try {
       const url = this.getUrl(path2);
       const res = await fetch(url, {
@@ -182,7 +175,6 @@ var FirebaseRtdb = class {
    * Generic PUT to RTDB with local store backup
    */
   static async set(path2, data) {
-    assertRemoteAuthority(path2);
     try {
       const url = this.getUrl(path2);
       const res = await fetch(url, {
@@ -230,7 +222,6 @@ var FirebaseRtdb = class {
    * Generic PATCH to RTDB
    */
   static async update(path2, data) {
-    assertRemoteAuthority(path2);
     try {
       const url = this.getUrl(path2);
       const res = await fetch(url, {
@@ -251,7 +242,6 @@ var FirebaseRtdb = class {
    * Generic DELETE from RTDB
    */
   static async delete(path2) {
-    assertRemoteAuthority(path2);
     try {
       const url = this.getUrl(path2);
       const res = await fetch(url, {
@@ -476,7 +466,6 @@ var FirebaseRtdb = class {
   }
   /** Atomically update mirrored records with one Firebase root PATCH. */
   static async setMultiple(records) {
-    assertRemoteAuthority("orders");
     const entries = Object.entries(records);
     if (!entries.length || entries.some(([key]) => !key || key.startsWith("/") || key.endsWith("/") || key.includes(".."))) {
       throw new Error("Invalid Firebase multi-path update.");

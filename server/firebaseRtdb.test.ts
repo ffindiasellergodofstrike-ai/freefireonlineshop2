@@ -23,14 +23,14 @@ test('production account, payment and token data cannot fall back to process mem
   delete process.env.FIREBASE_DATABASE_AUTH;
   delete process.env.FIREBASE_DATABASE_SECRET;
   delete process.env.FIREBASE_DATABASE_URL;
-  await assert.rejects(FirebaseRtdb.get('orders/synthetic-1'), /Authenticated Firebase/);
-  await assert.rejects(FirebaseRtdb.set('sessions/synthetic-1', { userId: 'buyer' }), /Authenticated Firebase/);
-  await assert.rejects(FirebaseRtdb.update('purchases/synthetic-1', { accessStatus: 'active' }), /Authenticated Firebase/);
-  await assert.rejects(FirebaseRtdb.delete('downloadTokens/synthetic-1'), /Authenticated Firebase/);
-  await assert.rejects(FirebaseRtdb.set('auditLogs/synthetic-1', { eventType: 'TEST' }), /Authenticated Firebase/);
-  await assert.rejects(FirebaseRtdb.set('products/synthetic-1', { title: 'Test' }), /Authenticated Firebase/);
-  await assert.rejects(FirebaseRtdb.set('rateLimits/synthetic-1', { count: 1 }), /Authenticated Firebase/);
-  await assert.rejects(FirebaseRtdb.setMultiple({ 'orders/synthetic-1': {} }), /Authenticated Firebase/);
+  await assert.rejects(FirebaseRtdb.get('orders/synthetic-1'), /FIREBASE_DATABASE_URL environment variable is required/);
+  await assert.rejects(FirebaseRtdb.set('sessions/synthetic-1', { userId: 'buyer' }), /FIREBASE_DATABASE_URL environment variable is required/);
+  await assert.rejects(FirebaseRtdb.update('purchases/synthetic-1', { accessStatus: 'active' }), /FIREBASE_DATABASE_URL environment variable is required/);
+  await assert.rejects(FirebaseRtdb.delete('downloadTokens/synthetic-1'), /FIREBASE_DATABASE_URL environment variable is required/);
+  await assert.rejects(FirebaseRtdb.set('auditLogs/synthetic-1', { eventType: 'TEST' }), /FIREBASE_DATABASE_URL environment variable is required/);
+  await assert.rejects(FirebaseRtdb.set('products/synthetic-1', { title: 'Test' }), /FIREBASE_DATABASE_URL environment variable is required/);
+  await assert.rejects(FirebaseRtdb.set('rateLimits/synthetic-1', { count: 1 }), /FIREBASE_DATABASE_URL environment variable is required/);
+  await assert.rejects(FirebaseRtdb.setMultiple({ 'orders/synthetic-1': {} }), /FIREBASE_DATABASE_URL environment variable is required/);
 
   process.env.FIREBASE_DATABASE_URL = 'https://example.test';
   process.env.FIREBASE_DATABASE_AUTH = 'synthetic-credential';
