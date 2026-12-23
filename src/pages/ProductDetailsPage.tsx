@@ -289,12 +289,21 @@ export const ProductDetailsPage: React.FC = () => {
 
             {/* Price Display */}
             <div className="py-4 border-y border-slate-100">
-              <span className="text-xs font-medium text-slate-500 block mb-1">Total Due</span>
+              <span className="text-xs font-medium text-slate-500 block mb-1">One-time purchase</span>
               <Price
                 price={currentPrice}
-                originalPrice={product.originalPrice}
                 size="xl"
               />
+              <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                Includes the downloadable files and usage rights under the product licence.
+              </p>
+              {product.whatsIncluded.length > 0 && (
+                <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-slate-600">
+                  {product.whatsIncluded.slice(0, 3).map((item, index) => (
+                    <li key={index}>{item}</li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             {/* Purchase CTA Buttons */}
@@ -568,7 +577,7 @@ export const ProductDetailsPage: React.FC = () => {
                   }}
                   className="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer"
                 >
-                  Add to Cart (${product.price.toFixed(2)})
+                  Add to Cart (₹{product.price.toLocaleString('en-IN')})
                 </button>
               </div>
             </div>

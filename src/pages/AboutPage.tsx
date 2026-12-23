@@ -20,10 +20,10 @@ export const AboutPage: React.FC = () => {
           Official Digital Products & Resources
         </p>
         <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-          Direct creator distribution of production-ready digital goods.
+          About FFDigital
         </h1>
         <p className="text-slate-600 text-base sm:text-lg leading-relaxed">
-          FFDigital is a focused digital products store providing premium website templates, React templates, SaaS scripts, e-commerce templates, admin/dashboard templates, source code, and developer assets designed for fast, reliable implementation.
+          FFDigital is the online storefront of FFSHOP, an Indian sole proprietorship operated by Prankrishna Das. We sell downloadable website templates and editable source code for creator stores, e-commerce, SaaS, finance, online learning and freelance marketplaces. Each listing shows the product preview, included files and setup requirements.
         </p>
       </div>
 
@@ -103,18 +103,20 @@ export const AboutPage: React.FC = () => {
           <div>
             <p className="inline-flex items-center gap-1.5 text-emerald-700 text-xs font-semibold uppercase tracking-wider mb-1.5">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              Verified Indian Sole Proprietorship
+              Indian Sole Proprietorship
             </p>
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               Business Entity & Ownership Information
             </h2>
           </div>
-          <span className="text-xs font-medium text-slate-500 shrink-0">
-            Payment Gateway Merchant Compliance
-          </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs sm:text-sm">
+          <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+            <span className="text-slate-500 font-medium block">Legal Business Name</span>
+            <span className="text-slate-900 font-bold text-base block">FFSHOP</span>
+          </div>
+
           <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
             <span className="text-slate-500 font-medium block">Brand Name</span>
             <span className="text-slate-900 font-bold text-base block">FFDigital</span>

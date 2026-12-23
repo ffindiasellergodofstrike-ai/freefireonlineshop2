@@ -1,3 +1,4 @@
+import { CATEGORIES } from '../../data/products';
 import React, { useState, useRef } from 'react';
 import { Plus, Search, Edit3, Trash2, Copy, Eye, Check, X, Upload, Loader2 } from 'lucide-react';
 import { AdminService } from '../../services/AdminService';
@@ -258,8 +259,9 @@ export const AdminProductsView: React.FC<AdminProductsViewProps> = ({
                     onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })}
                     className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm"
                   >
-                    <option value="templates">Website Templates</option>
-                    <option value="scripts">Scripts & Tools</option>
+                    {CATEGORIES.map((category) => (
+                      <option key={category.slug} value={category.slug}>{category.name}</option>
+                    ))}
                   </select>
                 </div>
               </div>

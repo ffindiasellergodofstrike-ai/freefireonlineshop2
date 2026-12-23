@@ -113,7 +113,7 @@ export const LegalPoliciesPage: React.FC = () => {
         },
         {
           title: 'Cookie Policy',
-          subtitle: 'Disclosures detailing our essential first-party cookies for cart and login state preservation.',
+          subtitle: 'How session cookies and browser storage support sign-in, checkout and saved carts.',
           slug: 'cookies',
           icon: Cookie,
           iconBg: 'bg-amber-50/80',

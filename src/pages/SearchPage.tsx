@@ -7,13 +7,16 @@ import { ProductGrid } from '../components/ProductGrid';
 import { useProductCatalog } from '../hooks/useProductCatalog';
 
 export const SearchPage: React.FC = () => {
-  useProductCatalog();
+  const catalog = useProductCatalog();
   const { searchParams, navigate } = useApp();
   const initialQuery = searchParams.q || '';
 
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState(searchParams.category || 'all');
-  const [maxPrice, setMaxPrice] = useState<number>(300);
+  const priceLimit = Math.max(50, ...catalog.map((product) => Math.ceil(product.price / 50) * 50));
+  const [maxPrice, setMaxPrice] = useState<number>();
+  const shownMaxPrice = Math.min(maxPrice ?? priceLimit, priceLimit);
+  const priceFilter = shownMaxPrice < priceLimit ? shownMaxPrice : undefined;
   const [minRating, setMinRating] = useState<number>(0);
   const [sortBy, setSortBy] = useState<'popular' | 'newest' | 'price-low' | 'price-high' | 'rating'>('popular');
 
@@ -27,7 +30,7 @@ export const SearchPage: React.FC = () => {
   const filterParams: ProductFilters = {
     query: query.trim() || undefined,
     category: category !== 'all' ? category : undefined,
-    maxPrice: maxPrice < 300 ? maxPrice : undefined,
+    maxPrice: priceFilter,
     minRating: minRating > 0 ? minRating : undefined,
     sortBy,
   };
@@ -42,7 +45,7 @@ export const SearchPage: React.FC = () => {
   const handleClearFilters = () => {
     setQuery('');
     setCategory('all');
-    setMaxPrice(300);
+    setMaxPrice(undefined);
     setMinRating(0);
     setSortBy('popular');
   };
@@ -55,7 +58,7 @@ export const SearchPage: React.FC = () => {
           Search Digital Products
         </h1>
         <p className="text-xs sm:text-sm text-slate-600">
-          Find scripts, full-stack repos, templates, tools, and courses instantly across our entire catalog.
+          Find templates by use case, framework or product name.
         </p>
 
         {/* Large Search Box */}
@@ -65,7 +68,7 @@ export const SearchPage: React.FC = () => {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Type keywords like 'Laravel', 'React SaaS', 'Portfolio', 'Tailwind'..."
+            placeholder="Search for React, e-commerce or SaaS templates"
             className="w-full pl-12 pr-24 py-3 sm:py-3.5 text-sm sm:text-base bg-slate-50 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 focus:bg-white text-slate-900 font-medium"
           />
           <button
@@ -79,7 +82,7 @@ export const SearchPage: React.FC = () => {
         {/* Popular Search Suggestions */}
         <div className="flex items-center gap-2 flex-wrap text-xs text-slate-500 pt-1">
           <span className="font-semibold text-slate-700">Quick Searches:</span>
-          {['Laravel', 'SaaS', 'Admin', 'Next.js', 'PHP Script', 'Flutter', 'Python', 'Affiliate'].map(
+          {['E-commerce', 'SaaS', 'LMS', 'Marketplace', 'React'].map(
             (term) => (
               <button
                 key={term}
@@ -131,19 +134,19 @@ export const SearchPage: React.FC = () => {
             <span>Max Price:</span>
             <input
               type="range"
-              min="20"
-              max="300"
-              step="10"
-              value={maxPrice}
+              min="0"
+              max={priceLimit}
+              step="50"
+              value={shownMaxPrice}
               onChange={(e) => setMaxPrice(Number(e.target.value))}
               className="w-20 accent-blue-600"
             />
-            <span className="font-mono font-bold text-slate-900 tabular-nums">${maxPrice}</span>
+            <span className="font-mono font-bold text-slate-900 tabular-nums">₹{shownMaxPrice.toLocaleString('en-IN')}</span>
           </div>
         </div>
 
         {/* Active Filters Clear */}
-        {(query || category !== 'all' || maxPrice < 300 || minRating > 0) && (
+        {(query || category !== 'all' || priceFilter !== undefined || minRating > 0) && (
           <button
             onClick={handleClearFilters}
             className="text-xs font-semibold text-blue-600 hover:text-blue-800 cursor-pointer"

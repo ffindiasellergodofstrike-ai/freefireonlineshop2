@@ -17,108 +17,98 @@ export interface Policy {
 
 const rawPolicyData: Record<string, Policy> = {
   terms: {
-    slug: 'terms',
-    title: 'Terms & Conditions',
-    subtitle: 'The official binding agreement governing customer access, account creation, and digital template orders on FFDigital.',
-    lastUpdated: '[DATE]',
+    slug: "terms",
+    title: "Terms & Conditions",
+    subtitle: "Terms for using FFDigital and buying downloadable products from FFSHOP.",
+    lastUpdated: "December 23, 2026",
     quickSummary: [
-      'Operated solely as an individual proprietorship by Owner / Proprietor Prankrishna Das.',
-      'Customer must enter accurate contact details, email, and Indian mobile number.',
-      'FFDigital is not responsible for delivery delays or failures caused by incorrect details entered by customer.',
-      'Digital products, website templates, and software licenses cannot be cancelled once downloaded or delivered.',
-      'Abuse, fraud, chargeback misuse, or fake payment proof will result in order cancellation and legal action.',
+      "FFDigital is operated by FFSHOP, a sole proprietorship of Prankrishna Das.",
+      "Product prices are one-time amounts in Indian rupees (INR).",
+      "Indian law governs these terms and your statutory consumer rights apply."
     ],
     sections: [
       {
-        id: 'operator-identity',
-        title: '1. Operator Identity & Business Structure',
-        content: 'FFDigital (https://www.ffdigital.shop/) is an Indian digital e-commerce platform operated exclusively by Prankrishna Das, acting as the Sole Proprietor. FFDigital specializes in premium website templates, React templates, HTML/CSS/JavaScript templates, SaaS templates, e-commerce templates, admin dashboards, source code, scripts, and digital developer assets. \n\n• Proprietor Name: Prankrishna Das \n• Brand Name: FFDigital \n• Registered Address: House no 417, Near Santosh Tea stall, Labour Chauraha, Shantipuram, Prayagraj, Uttar Pradesh - 211013, India \n• Permanent Address: 02 No Takimari, Mantadari, PO: Milanpally, Dist: Jalpaiguri, West Bengal - 735133, India \n• Support Email: ffdigital.support@gmail.com \n• Phone: +91 9793970031 \n• Support Timing: Monday to Saturday, 10:00 AM to 6:00 PM IST'
+        id: "operator-identity",
+        title: "1. Business identity",
+        content: "FFSHOP is a sole proprietorship of Prankrishna Das operating FFDigital at https://www.ffdigital.shop/. We sell downloadable website templates, source code and related developer assets. Our registered business address is House no 417, Near Santosh Tea stall, Labour Chauraha, Shantipuram, Prayagraj, Uttar Pradesh – 211013, India."
       },
       {
-        id: 'binding-agreement',
-        title: '2. Binding Legal Agreement',
-        content: 'By accessing this website, placing an order, registering an account, or submitting payment for any digital product, template, or software asset on FFDigital, you agree to be bound in full by these Terms & Conditions, the Refund Policy, Privacy Policy, and Shipping & Delivery Policy. If you do not agree to these terms, you must discontinue using this website immediately.'
+        id: "binding-agreement",
+        title: "2. Orders and agreement",
+        content: "By using the store or placing an order, you agree to these terms and the applicable product licence. Review the product description, included files, system requirements and store policies before paying. Provide accurate contact details so we can verify and deliver your order."
       },
       {
-        id: 'customer-obligation',
-        title: '3. Customer Accuracy & Input Obligations',
-        content: 'When placing an order on FFDigital, the customer is strictly required to provide accurate, truthful, and verified details, including your full legal name, registered email address, and active Indian mobile number. FFDigital executes digital deliveries and download access based on the exact information submitted by the customer. FFDigital is NOT responsible for delays, failed delivery, or incorrect access resulting from wrong, mistyped, or inaccurate details entered by the customer.'
+        id: "pricing-payments",
+        title: "3. Pricing and payment",
+        content: "Prices are in Indian rupees (INR) and represent a one-time charge for the listed digital package. Check your order total, including any applied discounts and applicable charges, before paying. We fulfill orders after payment confirmation."
       },
       {
-        id: 'digital-product-delivery',
-        title: '4. Digital Delivery & Fulfillment Methods',
-        content: 'All products and services offered on FFDigital are 100% digital and intangible (such as downloadable website templates, React components, source code packages, developer scripts, and software assets). Delivery is executed electronically via instant download access, email dispatch, and the customer dashboard order panel. Expected delivery is instantaneous and takes between 5 minutes and 24 hours following payment confirmation. No physical shipping is applicable.'
+        id: "digital-product-delivery",
+        title: "4. Digital delivery and cancellation",
+        content: "We deliver purchased files electronically after payment verification. Our Shipping & Delivery Policy explains delivery times, and our Refund & Cancellation Policy explains eligibility, deadlines and support channels."
       },
       {
-        id: 'pricing-payments',
-        title: '5. Pricing, Currency & Payment Gateways',
-        content: 'All product prices are quoted in Indian Rupees (₹ INR). Payments are collected through our official certified Indian payment gateway (SabPaisa) utilizing secure encryption, UPI, Net Banking, and Debit/Credit Cards. Orders are processed only after positive settlement authorization from our payment gateway partner.'
+        id: "intellectual-property",
+        title: "5. Intellectual property and licences",
+        content: "FFSHOP and its licensors retain the intellectual property rights in the storefront and its digital products. A purchase grants the usage rights in the applicable product licence. You need permission to redistribute or resell the source package unless the licence expressly allows it. Third-party components remain subject to their own licences."
       },
       {
-        id: 'cancellation-restriction',
-        title: '6. Cancellation Restrictions',
-        content: 'Due to the instantaneous and irrevocable nature of digital downloadable goods and source code files, digital products and website templates CANNOT be cancelled, recalled, or reversed once delivery, download link generation, or digital file access has been completed.'
+        id: "termination",
+        title: "6. Suspension and termination",
+        content: "We may suspend or terminate access for a material breach of these terms or the product licence, fraud, or unauthorized access or distribution. Where appropriate, we will explain the reason and provide a way to contact support. Termination does not affect rights and obligations already accrued or remedies available under applicable law."
       },
       {
-        id: 'fraud-anti-abuse',
-        title: '7. Anti-Fraud, Abuse & Chargeback Misuse',
-        content: 'Any attempt to defraud FFDigital, submit counterfeit payment screenshots, make fraudulent claims, or initiate unjustified bank chargebacks after successful delivery will result in immediate permanent account termination, forfeiture of unfulfilled orders, and filing of formal cybercrime complaints with Indian law enforcement.'
+        id: "liability-limit",
+        title: "7. Limitation of liability",
+        content: "To the extent permitted by law, FFSHOP is not liable for indirect losses or failures caused by third-party hosting or services outside our control. Where the law permits, liability for an order is limited to the amount paid for that order. These terms do not restrict statutory consumer rights or liability that cannot legally be limited."
       },
       {
-        id: 'liability-limit',
-        title: '8. Limitation of Liability',
-        content: 'To the fullest extent permitted by Indian law, Prankrishna Das and FFDigital shall not be liable for third-party hosting downtimes, external framework updates, or indirect operational losses. Our total financial liability under any circumstance is strictly capped at the purchase price paid for the specific order.'
+        id: "governing-law",
+        title: "8. Governing law and jurisdiction",
+        content: "These terms are governed by the laws of India. Disputes may be brought before the competent courts or consumer commissions in India under applicable jurisdiction rules."
       },
       {
-        id: 'governing-law',
-        title: '9. Governing Law & Jurisdiction',
-        content: 'These Terms & Conditions are governed by and construed in accordance with the laws of the Republic of India. Any legal dispute arising under or in connection with FFDigital shall be subject to the exclusive jurisdiction of the competent courts in India.'
-      },
-      {
-        id: 'support-coordination',
-        title: '10. Customer Support Contact',
-        content: 'For questions regarding these Terms, contact us during operational hours (Monday to Saturday, 10:00 AM to 6:00 PM IST) at ffdigital.support@gmail.com or via telephone at +91 9793970031.'
+        id: "support-coordination",
+        title: "9. Contact",
+        content: "Email ffdigital.support@gmail.com or call +91 9793970031, Monday to Saturday, 10:00 AM to 6:00 PM IST."
       }
     ]
   },
   refund: {
-    slug: 'refund',
-    title: 'Refund & Cancellation Policy',
-    subtitle: 'Transparent, consumer-friendly refund procedures and eligibility guidelines for digital templates and source code on FFDigital.',
-    lastUpdated: '[DATE]',
+    slug: "refund",
+    title: "Refund & Cancellation Policy",
+    subtitle: "Eligibility, request deadlines and processing times for digital purchases from FFSHOP.",
+    lastUpdated: "December 23, 2026",
     quickSummary: [
-      'Clear, formal refund evaluation process for all transactions on FFDigital.',
-      'Refunds applicable if order is not delivered, wrong product delivered, duplicate payment occurs, or payment deducted on failed orders.',
-      'Refunds are strictly not applicable after successful digital delivery or source code download.',
-      'Customer can request a refund via email (ffdigital.support@gmail.com) or phone (+91 9793970031).',
-      'Approved refunds are credited to the original payment source within 5 to 7 working days.',
-      'Customer support available Monday to Saturday, 10:00 AM to 6:00 PM IST.',
+      "Submit eligible refund requests within 7 calendar days.",
+      "Request cancellation within 30 minutes of payment confirmation and before download access is issued.",
+      "Contact us by email or phone. Approved refunds go to the original payment method within 5 to 7 working days."
     ],
     sections: [
       {
-        id: 'refund-eligibility',
-        title: '1. Refund Eligibility & Applicable Scenarios',
-        content: 'At FFDigital, customer satisfaction and trust are paramount. Refunds are evaluated and granted under the following clear circumstances: \n\n• Order Not Delivered: The digital download link has not been generated or delivered within 24 hours of successful payment confirmation and technical support is unable to complete the delivery. \n• Wrong Product Delivered: The delivered template or file package does not match the purchased specification due to an error on our part. \n• Duplicate Transaction / Double Billing: Multiple debits occurred for a single order due to payment gateway timeout or technical failure. \n• Payment Deducted but Order Failed: Payment was debited from your bank account or UPI wallet, but the transaction timed out or failed to generate an active order.'
+        id: "refund-eligibility",
+        title: "1. When a refund is available",
+        content: "We review refund requests for non-delivery after 24 hours of confirmed payment, a wrong or materially incomplete product, duplicate charges for one order, or a verified debit for a failed order. Once access to the correct digital product has been issued, change-of-mind refunds, returns and exchanges are unavailable. Your statutory rights still apply."
       },
       {
-        id: 'non-refundable',
-        title: '2. Non-Refundable Situations',
-        content: 'Refunds are NOT applicable in the following situations: \n\n• Successful Digital Delivery: Once a digital product, website template, source code package, or download link has been successfully processed, delivered, or accessed. \n• Incorrect Details Entered by Customer: FFDigital is not responsible for failed or misdirected deliveries if the customer entered an incorrect email address. \n• Change of Mind: Cancellations or refund requests based on change of mind after payment has been authorized and download access has been provided.'
+        id: "refund-request-window",
+        title: "2. Refund request window",
+        content: "Request an eligible refund within 7 calendar days. Count from delivery for a wrong or materially incomplete product, from the end of the 24-hour delivery window for non-delivery, or from the relevant debit for a duplicate or failed payment."
       },
       {
-        id: 'refund-process',
-        title: '3. Step-by-Step Refund Request Process',
-        content: 'To request a refund, please follow these simple steps: \n\n1. Contact our support desk by emailing ffdigital.support@gmail.com or calling +91 9793970031 during working hours (Monday to Saturday, 10:00 AM to 6:00 PM IST). \n2. Provide your Order ID, Payment Proof (Bank / Gateway Transaction UTR or reference receipt), Registered Mobile Number or Email, and a clear explanation of the issue. \n3. Our customer support team will verify the payment gateway transaction log and delivery status within 24 to 48 business hours.'
+        id: "refund-process",
+        title: "3. How to request a refund",
+        content: "Email ffdigital.support@gmail.com or call +91 9793970031, Monday to Saturday, 10:00 AM to 6:00 PM IST. Include your order ID if available, payment reference, the email address or mobile number used at checkout, and a description of the issue. We review payment and delivery records within 24 to 48 business hours."
       },
       {
-        id: 'refund-timeline',
-        title: '4. Refund Processing Timelines & Method',
-        content: 'Once your refund request is approved, the refund is initiated directly through our official payment gateway (SabPaisa). The funds will be credited back to the original payment method (Bank Account, UPI ID, Credit/Debit Card, or Net Banking) within 5 to 7 working days, subject to your issuing bank\'s settlement schedule.'
+        id: "refund-timeline",
+        title: "4. Refund method and turnaround",
+        content: "Approved refunds are returned through the original payment provider to the payment method used for the order. Allow 5 to 7 working days from approval for the credit to appear, subject to your bank or payment provider."
       },
       {
-        id: 'order-cancellation',
-        title: '5. Order Cancellation Rules',
-        content: 'Because orders for digital templates and source code downloads are placed into immediate automated fulfillment, orders cannot be cancelled once digital delivery or file download has occurred. If you made an error and wish to cancel before download access has been utilized or delivered, contact us immediately at ffdigital.support@gmail.com or +91 9793970031. If delivery has not commenced, our team will cancel the order and process a full refund within 5 to 7 working days.'
+        id: "order-cancellation",
+        title: "5. Cancellation deadline and channels",
+        content: "Request cancellation within 30 minutes of payment confirmation and before download access is issued, whichever comes first. Digital delivery may begin immediately. Email ffdigital.support@gmail.com at any time or call +91 9793970031 during support hours. Include your order ID, payment reference and the email address or mobile number used at checkout. When a cancellation is approved, the full amount paid is refunded to the original payment method."
       }
     ]
   },
@@ -231,75 +221,77 @@ const rawPolicyData: Record<string, Policy> = {
     ]
   },
   privacy: {
-    slug: 'privacy',
-    title: 'Privacy Policy',
-    subtitle: 'A thorough legal statement detailing how FFDigital handles, stores, and protects personal customer information.',
-    lastUpdated: '[DATE]',
+    slug: "privacy",
+    title: "Privacy Policy",
+    subtitle: "How FFSHOP handles personal information when you use FFDigital.",
+    lastUpdated: "December 23, 2026",
     quickSummary: [
-      'Collected data is utilized strictly for digital delivery and accounting.',
-      'No renting, selling, or distributing customer databases to third parties.',
-      'PCI-DSS secure gateway integrations safeguard payment transactions.',
-      'Complies fully with the Indian Information Technology Act, 2000.',
+      "We use contact and order details to fulfill purchases, verify payments and provide support.",
+      "Payment providers process payment credentials on their checkout pages.",
+      "You can contact us about your data, privacy rights or a complaint."
     ],
     sections: [
       {
-        id: 'data-collection',
-        title: '1. Information We Collect',
-        content: 'To fulfill digital orders, generate official receipts, and deliver support, we collect: (a) Personal Identity Data (Full Name and Email Address); (b) Billing coordinates (Country, State, and PIN/Postal Code); (c) Technical Data (IP addresses, transaction timestamps, browser details, and download logs). We do NOT receive, store, or process raw credit card numbers, bank PINs, or wallet passwords on our servers.'
+        id: "data-collection",
+        title: "1. Information we collect",
+        content: "We collect information you provide, such as your name, email address, mobile number, and account, checkout and support details. We also record order details, payment status and references, session information and delivery records. Full card numbers and bank PINs are entered on the payment provider’s checkout page."
       },
       {
-        id: 'data-usage',
-        title: '2. Use of Collected Data',
-        content: 'Your personal data is processed strictly for: (a) Provisioning digital products and website templates to your secure customer dashboard; (b) Verifying payments via certified processors; (c) Emailing tax invoices and critical technical update alerts; (d) Preventing checkout fraud, chargeback abuse, and unauthorized redistribution; (e) Addressing technical support inquiries.'
+        id: "data-usage",
+        title: "2. How we use information",
+        content: "We use your information to create accounts, verify payments, send order confirmations, deliver files, provide support, prevent fraud, keep required records and comply with applicable law."
       },
       {
-        id: 'third-party-sharing',
-        title: '3. Restricted Third-Party Data Sharing',
-        content: 'FFDigital does not sell, rent, trade, or share your contact info or transaction data with third-party advertising brokers or external marketers. Personal data is shared exclusively with necessary core infrastructure partners under strict confidentiality agreements. This includes our hosting server provider, transactional email dispatch service, and PCI-DSS Level 1 payment gateway (SabPaisa).'
+        id: "third-party-sharing",
+        title: "3. When we disclose information",
+        content: "We share information as needed with payment processors, hosting and storage providers, and transactional email services. These parties may apply their own privacy terms when you use their services directly. We may also disclose information where legally required or to address fraud or disputes. FFSHOP does not sell personal information."
       },
       {
-        id: 'data-security',
-        title: '4. Server Security & SSL/TLS Encryption',
-        content: 'We prioritize customer data security. All session interactions, account logins, and checkout forms are protected using industry-standard Secure Sockets Layer (SSL) and Transport Layer Security (TLS) encryption. Access to server administrative databases is restricted strictly to the Proprietor.'
+        id: "data-security",
+        title: "4. Protection and retention",
+        content: "We use safeguards such as HTTPS in production and access controls for order and account records. We keep personal information for as long as needed for the purposes described here and for applicable accounting, legal and dispute-resolution obligations."
       },
       {
-        id: 'retention-rights',
-        title: '5. Data Retention & Customer Privacy Rights',
-        content: 'We retain customer identity and download logs for as long as your registered account is active to ensure persistent product downloads. You have the right to request access to your stored personal data, request corrections, or request account deletion, subject to regulatory tax and financial accounting retention periods under Indian laws.'
+        id: "retention-rights",
+        title: "5. Your rights and contact details",
+        content: "Subject to applicable Indian law, you may request information about your data, seek correction or erasure, withdraw consent where processing is based on consent, or raise a grievance. Email ffdigital.support@gmail.com to reach Prankrishna Das, FFSHOP’s proprietor and grievance contact. We may ask you to verify your identity."
+      },
+      {
+        id: "cookies",
+        title: "6. Cookies and browser storage",
+        content: "We use a session cookie for sign-in and checkout. Browser storage remembers your cart, coupon, wishlist and account information. You can manage cookies and clear site storage in your browser. Doing so may sign you out or reset your cart and preferences. Payment provider pages may use their own cookies."
+      },
+      {
+        id: "policy-changes",
+        title: "7. Applicable law and policy changes",
+        content: "We handle personal information under applicable Indian laws, including the Digital Personal Data Protection Act, 2023 and its rules as they apply. We will publish changes here, update the date above and provide additional notice of material changes where required by law."
       }
     ]
   },
   cookies: {
-    slug: 'cookies',
-    title: 'Cookie Policy',
-    subtitle: 'Transparent disclosures regarding cookies, session tracking, and user browser preferences.',
-    lastUpdated: '[DATE]',
+    slug: "cookies",
+    title: "Cookie Policy",
+    subtitle: "How FFDigital uses cookies and browser storage.",
+    lastUpdated: "December 23, 2026",
     quickSummary: [
-      'Uses essential cookies only to maintain shopping carts and login state.',
-      'No invasive advertising, retargeting, or tracking cookies implemented.',
-      'Cookies are stored locally on your device for session duration.',
-      'Fully customizable through your standard web browser preferences.',
+      "We use a session cookie for account and checkout access.",
+      "Browser storage lets the store remember your cart, coupon and wishlist."
     ],
     sections: [
       {
-        id: 'what-are-cookies',
-        title: '1. Understanding Browser Cookies',
-        content: 'Cookies are small text files stored locally on your computer or mobile device by websites you visit. They are widely used to make websites work more efficiently, enable secure features, and provide core shopping functionality.'
+        id: "essential-cookies",
+        title: "1. Session cookie",
+        content: "FFDigital uses a session cookie to keep you signed in or maintain a guest session during checkout."
       },
       {
-        id: 'essential-cookies',
-        title: '2. Essential First-Party Cookies',
-        content: 'FFDigital uses essential first-party session cookies to manage core website services: (a) Shopping Cart Integrity: Remembering the digital products and templates you have added while you browse other pages; (b) Account Authentication: Keeping you securely logged in to your download dashboard as you navigate; (c) Security Tokens: Shielding our checkout forms against Cross-Site Request Forgery (CSRF) attacks.'
+        id: "browser-storage",
+        title: "2. Browser storage",
+        content: "The store uses browser storage to remember your cart, applied coupon, wishlist and certain account or order information on this device."
       },
       {
-        id: 'no-tracking',
-        title: '3. No Tracking or Retargeting Cookies',
-        content: 'We respect user privacy and focus on utility. We do not integrate third-party tracking pixels, invasive advertising cookies, behavioral retargeting codes, or cross-site tracking scripts. Our analytics cookies are anonymized and used solely to count page views and check server performance.'
-      },
-      {
-        id: 'browser-control',
-        title: '4. Customizing Cookie Preferences',
-        content: 'You can control, block, or delete cookies directly through your browser\'s settings menu. Please note that blocking essential cookies will prevent our shopping cart, login verification, and secure payment systems from operating correctly.'
+        id: "browser-control",
+        title: "3. Browser preferences",
+        content: "You can block cookies or clear site data from your browser settings. Clearing site data can reset your cart and preferences. Blocking the session cookie can prevent sign-in or checkout. Payment provider pages may have their own cookies and policies."
       }
     ]
   },
@@ -545,10 +537,10 @@ const rawPolicyData: Record<string, Policy> = {
     slug: 'cancellation',
     title: 'Cancellation Policy',
     subtitle: 'Official guidelines and procedures regarding order cancellations for digital website templates and code packages.',
-    lastUpdated: '[DATE]',
+    lastUpdated: 'December 23, 2026',
     quickSummary: [
       'Digital products and templates cannot be cancelled once download access is generated.',
-      'Cancellation requests prior to fulfillment initiation can be submitted to support.',
+      'Request cancellation within 30 minutes of payment confirmation and before download access is issued.',
       'Request via email (ffdigital.support@gmail.com) or phone (+91 9793970031).',
       'Approved cancellations are refunded to the original payment source within 5 to 7 working days.',
       'Customer support available Monday to Saturday, 10:00 AM to 6:00 PM IST.',
@@ -562,7 +554,7 @@ const rawPolicyData: Record<string, Policy> = {
       {
         id: 'cancellation-eligibility',
         title: '2. Pre-Fulfillment Cancellation Eligibility',
-        content: 'If you placed an order in error and delivery or download has NOT yet occurred or been accessed, you may request an immediate order cancellation by contacting our support team within 30 minutes of payment confirmation.'
+        content: "Request cancellation within 30 minutes of payment confirmation and before download access is issued, whichever comes first. Digital delivery may begin immediately. Email ffdigital.support@gmail.com at any time or call +91 9793970031 during support hours. Include your order ID, payment reference and the email address or mobile number used at checkout."
       },
       {
         id: 'how-to-cancel',
@@ -572,7 +564,7 @@ const rawPolicyData: Record<string, Policy> = {
       {
         id: 'cancellation-refund',
         title: '4. Cancellation Refund Processing',
-        content: 'If your cancellation request is approved before download initiation, the full transaction amount will be refunded directly to your original payment method within 5 to 7 working days via our payment gateway (SabPaisa).'
+        content: 'If your cancellation request is approved, the full amount paid is returned to your original payment method within 5 to 7 working days of approval, subject to your bank or payment provider.'
       }
     ]
   },

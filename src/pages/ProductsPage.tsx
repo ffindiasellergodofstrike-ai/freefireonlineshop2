@@ -15,7 +15,10 @@ export const ProductsPage: React.FC = () => {
   );
   const [selectedTag, setSelectedTag] = useState<string>(searchParams.tag || '');
   const [minRating, setMinRating] = useState<number>(0);
-  const [maxPrice, setMaxPrice] = useState<number>(300);
+  const priceLimit = Math.max(50, ...catalog.map((product) => Math.ceil(product.price / 50) * 50));
+  const [maxPrice, setMaxPrice] = useState<number>();
+  const shownMaxPrice = Math.min(maxPrice ?? priceLimit, priceLimit);
+  const priceFilter = shownMaxPrice < priceLimit ? shownMaxPrice : undefined;
   const [sortBy, setSortBy] = useState<
     'popular' | 'newest' | 'price-low' | 'price-high' | 'rating'
   >('popular');
@@ -33,7 +36,7 @@ export const ProductsPage: React.FC = () => {
     category: selectedCategory !== 'all' ? selectedCategory : undefined,
     tag: selectedTag || undefined,
     minRating: minRating > 0 ? minRating : undefined,
-    maxPrice: maxPrice < 300 ? maxPrice : undefined,
+    maxPrice: priceFilter,
     sortBy,
   };
 
@@ -43,7 +46,7 @@ export const ProductsPage: React.FC = () => {
     setSelectedCategory('all');
     setSelectedTag('');
     setMinRating(0);
-    setMaxPrice(300);
+    setMaxPrice(undefined);
     setSortBy('popular');
   };
 
@@ -51,7 +54,7 @@ export const ProductsPage: React.FC = () => {
     selectedCategory !== 'all' ||
     selectedTag !== '' ||
     minRating > 0 ||
-    maxPrice < 300 ||
+    priceFilter !== undefined ||
     sortBy !== 'popular';
 
   return (
@@ -63,7 +66,7 @@ export const ProductsPage: React.FC = () => {
             Digital Products Catalog
           </h1>
           <p className="text-slate-600 text-sm sm:text-base mt-1 max-w-2xl">
-            Browse premium PHP scripts, full-stack source code, responsive templates, CLI tools, and masterclass courses.
+            Browse downloadable templates for commerce, SaaS, finance, education and service marketplaces.
           </p>
         </div>
 
@@ -132,7 +135,7 @@ export const ProductsPage: React.FC = () => {
                       }`}
                     >
                       <span>{cat.name}</span>
-                      <span className="text-[11px] text-slate-400 tabular-nums">{cat.productCount}</span>
+                      <span className="text-[11px] text-slate-400 tabular-nums">{ProductService.getProductsByCategory(cat.slug).length}</span>
                     </button>
                   ))}
                 </div>
@@ -143,21 +146,20 @@ export const ProductsPage: React.FC = () => {
             <div>
               <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">
                 <span>Max Price</span>
-                <span className="text-blue-600 font-mono font-bold tabular-nums">₹{maxPrice}</span>
+                <span className="text-blue-600 font-mono font-bold tabular-nums">₹{shownMaxPrice.toLocaleString('en-IN')}</span>
               </div>
               <input
                 type="range"
-                min="20"
-                max="300"
-                step="5"
-                value={maxPrice}
+                min="0"
+                max={priceLimit}
+                step="50"
+                value={shownMaxPrice}
                 onChange={(e) => setMaxPrice(Number(e.target.value))}
                 className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
               />
               <div className="flex justify-between text-[10px] text-slate-400 font-mono mt-1 tabular-nums">
-                <span>₹20</span>
-                <span>₹150</span>
-                <span>₹300+</span>
+                <span>₹0</span>
+                <span>₹{priceLimit.toLocaleString('en-IN')}</span>
               </div>
             </div>
 
@@ -278,13 +280,14 @@ export const ProductsPage: React.FC = () => {
               {/* Max Price */}
               <div>
                 <label className="block text-xs font-semibold uppercase text-slate-500 mb-2 tabular-nums">
-                  Max Price: ₹{maxPrice}
+                  Max Price: ₹{shownMaxPrice.toLocaleString('en-IN')}
                 </label>
                 <input
                   type="range"
-                  min="20"
-                  max="300"
-                  value={maxPrice}
+                  min="0"
+                  max={priceLimit}
+                  step="50"
+                  value={shownMaxPrice}
                   onChange={(e) => setMaxPrice(Number(e.target.value))}
                   className="w-full accent-blue-600"
                 />

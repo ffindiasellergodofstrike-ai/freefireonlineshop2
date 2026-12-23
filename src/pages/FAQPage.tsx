@@ -79,7 +79,7 @@ export const FAQPage: React.FC = () => {
       category: 'Refunds',
       question: 'What is your refund policy?',
       answer:
-        'As this is a digital downloadable product, we generally do not offer refunds once the files have been accessed. However, if there is a technical defect we cannot fix, we will evaluate refund requests on a case-by-case basis.',
+        'Contact support within 7 calendar days for an eligible issue such as non-delivery, a wrong or materially incomplete product, a duplicate charge, or a debit for a failed order. See the Refund & Cancellation Policy for when the request window begins and how to contact us.',
     },
   ];
 

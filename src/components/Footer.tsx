@@ -108,7 +108,7 @@ export const Footer: React.FC = () => {
             <div className="p-4 rounded-xl bg-slate-800/50 border border-slate-800 space-y-2 text-xs text-slate-400">
               <div className="flex items-center gap-2 text-white font-semibold">
                 <UserCheck className="w-4 h-4 text-slate-400 shrink-0" />
-                <span>Proprietorship: Prankrishna Das</span>
+                <span>FFSHOP · Proprietor Prankrishna Das</span>
               </div>
               <p className="text-[11px] leading-relaxed">
                 <strong className="text-slate-300">Registered Address:</strong> House no 417, Near Santosh Tea stall, Labour Chauraha, Shantipuram, Prayagraj, Uttar Pradesh - 211013, India
@@ -261,7 +261,7 @@ export const Footer: React.FC = () => {
                   onClick={() => navigate('/refund')}
                   className="hover:text-white transition-colors text-slate-400 hover:underline text-left cursor-pointer"
                 >
-                  Refund & Replacement Policy
+                  Refund & Cancellation Policy
                 </button>
               </li>
               <li>

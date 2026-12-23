@@ -172,7 +172,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <span className="text-xs font-bold text-slate-900 tabular-nums">${item.price.toFixed(2)}</span>
+                    <span className="text-xs font-bold text-slate-900 tabular-nums">₹{item.price.toLocaleString('en-IN')}</span>
                   </div>
                 </div>
               );
