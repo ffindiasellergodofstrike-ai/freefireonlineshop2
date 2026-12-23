@@ -20,10 +20,10 @@ export const AboutPage: React.FC = () => {
           Official Digital Products & Resources
         </p>
         <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-          Direct creator distribution of production-ready digital goods.
+          About FFDigital
         </h1>
         <p className="text-slate-600 text-base sm:text-lg leading-relaxed">
-          FFDigital is a focused digital products store providing premium website templates, React templates, SaaS scripts, e-commerce templates, admin/dashboard templates, source code, and developer assets designed for fast, reliable implementation.
+          I’m Prankrishna Das, the sole proprietor of FFSHOP. I built FFDigital to sell the website templates and editable source code I create for creator stores, e-commerce, SaaS, finance, online learning and freelance marketplaces. I write the product descriptions and documentation so you can see what each download includes and how to use it.
         </p>
       </div>
 
@@ -33,9 +33,9 @@ export const AboutPage: React.FC = () => {
           <div className="w-10 h-10 rounded-lg bg-slate-100 text-blue-600 flex items-center justify-center">
             <Code2 className="w-5 h-5" />
           </div>
-          <h3 className="text-lg font-bold text-slate-900">Authorized Code & Tools</h3>
+          <h3 className="text-lg font-bold text-slate-900">My Original Work</h3>
           <p className="text-sm text-slate-600 leading-relaxed">
-            All scripts, tools, and downloadable packages are developed or officially authorized by our team, ensuring full licensing compliance.
+            I design and build every product on FFDigital and own the original designs, source code and product materials.
           </p>
         </div>
 
@@ -45,7 +45,7 @@ export const AboutPage: React.FC = () => {
           </div>
           <h3 className="text-lg font-bold text-slate-900">Instant Electronic Delivery</h3>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Upon successful checkout verification, secure download tokens and account records are generated instantly without delays.
+            As soon as payment is verified, FFDigital sends a download link to the email address used at checkout.
           </p>
         </div>
 
@@ -69,8 +69,8 @@ export const AboutPage: React.FC = () => {
           <div className="flex items-start gap-3">
             <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
             <div>
-              <strong className="text-white block font-semibold">Strict Single-Store Direct Sales</strong>
-              We do not aggregate random third-party uploads or unverified marketplace submissions.
+              <strong className="text-white block font-semibold">Sold Directly by FFSHOP</strong>
+              I sell my work directly through FFSHOP. I build the products myself and handle their sale from my own storefront.
             </div>
           </div>
           <div className="flex items-start gap-3">
@@ -103,18 +103,20 @@ export const AboutPage: React.FC = () => {
           <div>
             <p className="inline-flex items-center gap-1.5 text-emerald-700 text-xs font-semibold uppercase tracking-wider mb-1.5">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              Verified Indian Sole Proprietorship
+              Indian Sole Proprietorship
             </p>
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               Business Entity & Ownership Information
             </h2>
           </div>
-          <span className="text-xs font-medium text-slate-500 shrink-0">
-            Payment Gateway Merchant Compliance
-          </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs sm:text-sm">
+          <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+            <span className="text-slate-500 font-medium block">Legal Business Name</span>
+            <span className="text-slate-900 font-bold text-base block">FFSHOP</span>
+          </div>
+
           <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
             <span className="text-slate-500 font-medium block">Brand Name</span>
             <span className="text-slate-900 font-bold text-base block">FFDigital</span>
@@ -168,7 +170,7 @@ export const AboutPage: React.FC = () => {
           Explore Our Digital Catalog
         </h3>
         <p className="text-sm text-slate-600 max-w-lg mx-auto">
-          Browse our authorized scripts, developer utilities, downloadable assets, and starter kits.
+          Browse the original templates and editable source code I sell through FFSHOP.
         </p>
         <button
           onClick={() => navigate('/products')}

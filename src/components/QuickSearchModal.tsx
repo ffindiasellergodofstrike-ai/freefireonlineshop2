@@ -134,7 +134,7 @@ export const QuickSearchModal: React.FC = () => {
                       </div>
                     </div>
                     <div className="flex items-center gap-2.5 pl-3 shrink-0">
-                      <span className="text-sm font-bold text-slate-900 tabular-nums">${item.price.toFixed(2)}</span>
+                      <span className="text-sm font-bold text-slate-900 tabular-nums">₹{item.price.toLocaleString('en-IN')}</span>
                       <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 transition-colors" />
                     </div>
                   </div>

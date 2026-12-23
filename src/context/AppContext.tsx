@@ -34,9 +34,8 @@ export interface AppContextType {
   cartTotals: { subtotal: number; discount: number; tax: number; total: number };
   cartSummary: CartSummary;
   appliedCoupon: Coupon | null;
-  addToCart: (product: Product, quantity?: number) => void;
+  addToCart: (product: Product) => void;
   removeFromCart: (productId: string) => void;
-  updateCartQuantity: (productId: string, quantity: number) => void;
   applyCoupon: (code: string) => { success: boolean; message: string; discount: number };
   removeCoupon: () => void;
   clearCart: () => void;
@@ -235,25 +234,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Cart operations
-  const addToCart = (product: Product, quantity = 1) => {
-    const alreadyInCart = cartItems.some((item) => item.product.id === product.id);
-    
-    if (alreadyInCart) {
+  const addToCart = (product: Product) => {
+    if (!CartService.addItem(product)) {
       showToast('info', 'Already in Cart', `${product.title} is already in your shopping cart.`);
       return;
     }
-
-    CartService.addItem(product, quantity);
     showToast('success', 'Added to Cart', `${product.title} added to your shopping cart.`);
   };
 
   const removeFromCart = (productId: string) => {
     CartService.removeItem(productId);
     showToast('info', 'Item Removed', 'Product removed from your cart.');
-  };
-
-  const updateCartQuantity = (productId: string, quantity: number) => {
-    CartService.updateQuantity(productId, quantity);
   };
 
   const applyCoupon = (code: string): { success: boolean; message: string; discount: number } => {
@@ -373,7 +364,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         appliedCoupon,
         addToCart,
         removeFromCart,
-        updateCartQuantity,
         applyCoupon,
         removeCoupon,
         clearCart,

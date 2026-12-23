@@ -96,6 +96,11 @@ export const PolicyDetailsPage: React.FC<PolicyDetailsPageProps> = ({ slug }) =>
               </div>
               <div className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal whitespace-pre-line">
                 {sec.content}
+                {slug === 'privacy' && sec.id === 'cookies' && (
+                  <a href="/policies/cookies" className="mt-2 block w-fit font-semibold text-blue-600 hover:underline">
+                    Read the Cookie Policy
+                  </a>
+                )}
               </div>
             </section>
           ))}

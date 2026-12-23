@@ -77,7 +77,11 @@ export class ProductService {
 
   static getProductsByCategory(categorySlug: string): Product[] {
     if (categorySlug === 'all') return this.getAllProducts();
-    return this.products.filter((p) => p.category === categorySlug);
+    return this.products.filter((p) => this.matchesCategory(p, categorySlug));
+  }
+
+  private static matchesCategory(product: Product, categorySlug: string): boolean {
+    return product.category === categorySlug || this.getCategoryBySlug(product.category)?.parentSlug === categorySlug;
   }
 
   static getProductsByType(type: ProductType): Product[] {
@@ -117,8 +121,9 @@ export class ProductService {
     }
 
     // Category filter
-    if (filters.category && filters.category !== 'all') {
-      list = list.filter((p) => p.category === filters.category);
+    const category = filters.category;
+    if (category && category !== 'all') {
+      list = list.filter((p) => this.matchesCategory(p, category));
     }
 
     // Product Type filter

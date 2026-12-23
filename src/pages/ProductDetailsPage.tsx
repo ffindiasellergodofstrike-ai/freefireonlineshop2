@@ -122,7 +122,6 @@ export const ProductDetailsPage: React.FC = () => {
   const slug = decodeURIComponent(rawSlug);
   const product = ProductService.getProductBySlug(slug) || ProductService.getProductBySlug(rawSlug);
 
-  const quantity = 1;
   const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
   const [previewLoadStatus, setPreviewLoadStatus] = useState<'loading' | 'ready' | 'slow'>('loading');
   const [previewReloadKey, setPreviewReloadKey] = useState(0);
@@ -157,11 +156,11 @@ export const ProductDetailsPage: React.FC = () => {
   const relatedProducts = ProductService.getRelatedProducts(product.id, 4);
 
   const handleAddToCart = () => {
-    addToCart(product, quantity);
+    addToCart(product);
   };
 
   const handleBuyNow = () => {
-    addToCart(product, quantity);
+    addToCart(product);
     navigate('/checkout');
   };
 
@@ -190,7 +189,7 @@ export const ProductDetailsPage: React.FC = () => {
   const faqsList: FAQItem[] = product.faqs || [
     {
       question: 'How is this digital product delivered after payment?',
-      answer: 'Delivery is immediate. As soon as your payment is verified, the order is updated to Paid and access is unlocked in your My Downloads vault with secure download tokens.',
+      answer: 'As soon as payment is verified, FFDigital emails the download link to the address used at checkout.',
     },
     {
       question: 'Are future version updates and security fixes included?',
@@ -289,12 +288,22 @@ export const ProductDetailsPage: React.FC = () => {
 
             {/* Price Display */}
             <div className="py-4 border-y border-slate-100">
-              <span className="text-xs font-medium text-slate-500 block mb-1">Total Due</span>
+              <span className="text-xs font-medium text-slate-500 block mb-1">One-time purchase</span>
               <Price
                 price={currentPrice}
-                originalPrice={product.originalPrice}
                 size="xl"
               />
+              <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                I built this template and sell it directly through FFSHOP. Your purchase includes the editable files and usage rights under the product licence.
+                <span className="mt-1 block font-medium">Prankrishna Das, owner</span>
+              </p>
+              {product.whatsIncluded.length > 0 && (
+                <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-slate-600">
+                  {product.whatsIncluded.slice(0, 3).map((item, index) => (
+                    <li key={index}>{item}</li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             {/* Purchase CTA Buttons */}
@@ -321,7 +330,7 @@ export const ProductDetailsPage: React.FC = () => {
             <div className="pt-2 space-y-2.5 text-xs text-slate-600">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Instant electronic delivery upon payment confirmation</span>
+                <span>Download link emailed immediately after payment verification</span>
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -568,7 +577,7 @@ export const ProductDetailsPage: React.FC = () => {
                   }}
                   className="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer"
                 >
-                  Add to Cart (${product.price.toFixed(2)})
+                  Add to Cart (₹{product.price.toLocaleString('en-IN')})
                 </button>
               </div>
             </div>

@@ -18,7 +18,7 @@ export const WishlistPage: React.FC = () => {
 
   const handleAddAllToCart = () => {
     wishlistItems.forEach((item) => {
-      addToCart(item.product, 1);
+      addToCart(item.product);
     });
     showToast('success', 'All Items Added', 'All wishlist products moved to your shopping cart.');
   };

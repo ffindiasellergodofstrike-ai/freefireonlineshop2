@@ -50,9 +50,9 @@ export const Footer: React.FC = () => {
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div className="space-y-1">
-              <h4 className="text-sm font-semibold text-white tracking-tight">Authorized Digital Goods</h4>
+              <h4 className="text-sm font-semibold text-white tracking-tight">Created and Sold by FFSHOP</h4>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                We only distribute digital products that we are fully authorized to sell, ensuring complete licensing confidence and legal peace of mind.
+                I create the templates and sell them directly through FFSHOP. — Prankrishna Das, owner
               </p>
             </div>
           </div>
@@ -64,7 +64,7 @@ export const Footer: React.FC = () => {
             <div className="space-y-1">
               <h4 className="text-sm font-semibold text-white tracking-tight">Instant Electronic Delivery</h4>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                Receive instant access to downloadable files, secure tokens, and documentation immediately upon payment verification.
+                We email your download link immediately after payment verification.
               </p>
             </div>
           </div>
@@ -108,7 +108,7 @@ export const Footer: React.FC = () => {
             <div className="p-4 rounded-xl bg-slate-800/50 border border-slate-800 space-y-2 text-xs text-slate-400">
               <div className="flex items-center gap-2 text-white font-semibold">
                 <UserCheck className="w-4 h-4 text-slate-400 shrink-0" />
-                <span>Proprietorship: Prankrishna Das</span>
+                <span>FFSHOP · Proprietor Prankrishna Das</span>
               </div>
               <p className="text-[11px] leading-relaxed">
                 <strong className="text-slate-300">Registered Address:</strong> House no 417, Near Santosh Tea stall, Labour Chauraha, Shantipuram, Prayagraj, Uttar Pradesh - 211013, India
@@ -261,7 +261,7 @@ export const Footer: React.FC = () => {
                   onClick={() => navigate('/refund')}
                   className="hover:text-white transition-colors text-slate-400 hover:underline text-left cursor-pointer"
                 >
-                  Refund & Replacement Policy
+                  Refund & Cancellation Policy
                 </button>
               </li>
               <li>

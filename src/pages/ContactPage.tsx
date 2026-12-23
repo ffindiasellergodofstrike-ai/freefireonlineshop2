@@ -3,7 +3,6 @@ import {
   Mail,
   Clock,
   Send,
-  CheckCircle2,
   Headphones,
   Phone,
   MapPin,
@@ -17,19 +16,21 @@ export const ContactPage: React.FC = () => {
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [subject, setSubject] = useState('delivery');
   const [orderNumber, setOrderNumber] = useState('');
   const [message, setMessage] = useState('');
-  const [isSent, setIsSent] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!name || !email || !message) {
       showToast('error', 'Missing Information', 'Please complete all required fields.');
       return;
     }
-    setIsSent(true);
-    showToast('success', 'Ticket Dispatched', 'We have received your support request and assigned Ticket #FFD-8842.');
+    const topic = new FormData(e.currentTarget).get('topic');
+    const emailSubject = encodeURIComponent(`FFDigital support – ${topic}`);
+    const body = encodeURIComponent(
+      `Name: ${name}\r\nEmail: ${email}\r\nOrder reference: ${orderNumber || 'Not provided'}\r\n\r\n${message}`
+    );
+    window.location.href = `mailto:ffdigital.support@gmail.com?subject=${emailSubject}&body=${body}`;
   };
 
   return (
@@ -42,7 +43,7 @@ export const ContactPage: React.FC = () => {
           Contact FFDigital Support
         </h1>
         <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-          Need assistance with your digital template order, download status, or billing queries? Reach our verified team directly.
+          Need assistance with your digital template order, download status, or billing queries? Contact FFSHOP, the business operating FFDigital.
         </p>
       </div>
 
@@ -78,7 +79,7 @@ export const ContactPage: React.FC = () => {
                     +91 9793970031
                   </a>
                   <span className="text-xs text-slate-500 block mt-0.5">
-                    Direct call & WhatsApp support
+                    Call during support hours
                   </span>
                 </div>
               </div>
@@ -102,6 +103,11 @@ export const ContactPage: React.FC = () => {
             </h3>
 
             <div className="space-y-3.5 text-xs text-slate-600">
+              <div className="pb-3 border-b border-slate-100 flex justify-between items-center">
+                <span className="font-medium text-slate-500">Legal business name</span>
+                <span className="font-semibold text-slate-900">FFSHOP</span>
+              </div>
+
               <div className="pb-3 border-b border-slate-100 flex justify-between items-center">
                 <span className="font-medium text-slate-500">Brand Name:</span>
                 <span className="font-semibold text-slate-900">FFDigital</span>
@@ -138,111 +144,92 @@ export const ContactPage: React.FC = () => {
         {/* Contact Form (7 cols) */}
         <div className="lg:col-span-7">
           <div className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8 shadow-xs">
-            {isSent ? (
-              <div className="text-center py-10 space-y-4">
-                <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto">
-                  <CheckCircle2 className="w-6 h-6" />
-                </div>
-                <h3 className="text-xl font-bold text-slate-900">Ticket Dispatched!</h3>
-                <p className="text-sm text-slate-600 max-w-md mx-auto">
-                  Thank you, <strong className="text-slate-900">{name}</strong>. Your inquiry has been routed to our support desk. We will respond to <strong className="text-slate-900">{email}</strong> within our operating hours (Mon-Sat, 10 AM to 6 PM IST).
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="pb-3 border-b border-slate-100">
+                <h3 className="text-lg font-bold text-slate-900">
+                  Email FFDigital Support
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                  This form opens an email draft in your mail app. Include your order ID for order or payment questions.
                 </p>
-                <button
-                  onClick={() => setIsSent(false)}
-                  className="px-5 py-2.5 bg-blue-600 text-white rounded-lg text-xs sm:text-sm font-semibold hover:bg-blue-700 transition-colors min-h-[44px] cursor-pointer"
-                >
-                  Submit Another Ticket
-                </button>
               </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="pb-3 border-b border-slate-100">
-                  <h3 className="text-lg font-bold text-slate-900">
-                    Submit a Support Ticket
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                    For faster resolution of order inquiries, please include your Order ID and transaction details.
-                  </p>
-                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Your Full Name</label>
-                    <input
-                      type="text"
-                      required
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Rahul Sharma"
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 min-h-[44px]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Email Address</label>
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="name@example.com"
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 min-h-[44px]"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Inquiry Topic</label>
-                    <select
-                      value={subject}
-                      onChange={(e) => setSubject(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 font-medium min-h-[44px]"
-                    >
-                      <option value="delivery">Digital Product Download Issue</option>
-                      <option value="templates">Template / Source Code Inquiries</option>
-                      <option value="billing">Billing or Refund Request</option>
-                      <option value="payment-verification">Payment Deducted but Order Pending</option>
-                      <option value="technical">Technical Support / Setup Assistance</option>
-                      <option value="general">General Store Inquiry</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                      Order ID / Reference <span className="text-slate-400 font-normal">(optional)</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={orderNumber}
-                      onChange={(e) => setOrderNumber(e.target.value)}
-                      placeholder="e.g. FFD-2026-XXXX or UTR"
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 font-mono min-h-[44px]"
-                    />
-                  </div>
-                </div>
-
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Your Message / Issue Details</label>
-                  <textarea
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Your Full Name</label>
+                  <input
+                    type="text"
                     required
-                    rows={5}
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Provide your Order ID, transaction details, or any questions for our support team..."
-                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Rahul Sharma"
+                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 min-h-[44px]"
                   />
                 </div>
 
-                <button
-                  type="submit"
-                  className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-sm transition-colors flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
-                >
-                  <Send className="w-4 h-4" />
-                  <span>Submit Support Request</span>
-                </button>
-              </form>
-            )}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Email Address</label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@example.com"
+                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 min-h-[44px]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Inquiry Topic</label>
+                  <select
+                    name="topic"
+                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 font-medium min-h-[44px]"
+                  >
+                    <option value="Digital product download">Digital Product Download Issue</option>
+                    <option value="Template or source code">Template / Source Code Inquiries</option>
+                    <option value="Billing or refund">Billing or Refund Request</option>
+                    <option value="Payment verification">Payment Deducted but Order Pending</option>
+                    <option value="Setup assistance">Technical Support / Setup Assistance</option>
+                    <option value="General inquiry">General Store Inquiry</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Order ID / Reference <span className="text-slate-400 font-normal">(optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={orderNumber}
+                    onChange={(e) => setOrderNumber(e.target.value)}
+                    placeholder="e.g. FFD-2026-XXXX or UTR"
+                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 font-mono min-h-[44px]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Your Message / Issue Details</label>
+                <textarea
+                  required
+                  rows={5}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Provide your Order ID, transaction details, or any questions for our support team..."
+                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-sm transition-colors flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
+              >
+                <Send className="w-4 h-4" />
+                <span>Open Email Draft</span>
+              </button>
+            </form>
           </div>
         </div>
       </div>

@@ -1188,6 +1188,84 @@ var SecureFileManager = class {
 };
 
 // src/data/products.ts
+var CATEGORIES = [
+  {
+    id: "templates",
+    slug: "templates",
+    name: "Website Templates",
+    shortName: "Templates",
+    description: "Modern, responsive website & landing page templates for creators, freelancers, and digital stores.",
+    iconName: "Layout",
+    productCount: 6,
+    featuredTags: ["Bio Link", "Digital Store", "HTML/CSS/JS", "Responsive"],
+    color: "from-blue-500 to-indigo-600",
+    bgLight: "bg-blue-50 text-blue-700"
+  },
+  {
+    id: "commerce-templates",
+    slug: "commerce-templates",
+    parentSlug: "templates",
+    name: "Commerce Templates",
+    shortName: "Commerce",
+    description: "Storefronts and digital shops for creators and retailers.",
+    iconName: "Code2",
+    productCount: 2,
+    featuredTags: [],
+    color: "from-blue-500 to-indigo-600",
+    bgLight: "bg-blue-50 text-blue-700"
+  },
+  {
+    id: "saas-finance-templates",
+    slug: "saas-finance-templates",
+    parentSlug: "templates",
+    name: "SaaS & Finance Templates",
+    shortName: "SaaS & Finance",
+    description: "Interfaces for software-as-a-service and financial products.",
+    iconName: "Code2",
+    productCount: 2,
+    featuredTags: [],
+    color: "from-blue-500 to-indigo-600",
+    bgLight: "bg-blue-50 text-blue-700"
+  },
+  {
+    id: "education-templates",
+    slug: "education-templates",
+    parentSlug: "templates",
+    name: "Education Templates",
+    shortName: "Education",
+    description: "Online course and learning-management interfaces.",
+    iconName: "Code2",
+    productCount: 1,
+    featuredTags: [],
+    color: "from-blue-500 to-indigo-600",
+    bgLight: "bg-blue-50 text-blue-700"
+  },
+  {
+    id: "marketplace-templates",
+    slug: "marketplace-templates",
+    parentSlug: "templates",
+    name: "Marketplace Templates",
+    shortName: "Marketplace",
+    description: "Service listings and buyer and seller interfaces.",
+    iconName: "Code2",
+    productCount: 1,
+    featuredTags: [],
+    color: "from-blue-500 to-indigo-600",
+    bgLight: "bg-blue-50 text-blue-700"
+  },
+  {
+    id: "scripts",
+    slug: "scripts",
+    name: "Scripts & Tools",
+    shortName: "Scripts",
+    description: "Automation scripts, web utilities, and developer tools.",
+    iconName: "Code",
+    productCount: 0,
+    featuredTags: ["Automation", "Tools", "NodeJS", "Python"],
+    color: "from-emerald-500 to-teal-600",
+    bgLight: "bg-emerald-50 text-emerald-700"
+  }
+];
 var linknestCover = "/product-images/linknest-pro.jpg";
 var neuraAiCover = "/product-images/neura-ai.png";
 var finoraCover = "/product-images/finora.png";
@@ -1201,8 +1279,8 @@ var PRODUCTS = [
     title: "LinkNest Pro \u2014 Bio Link & Digital Store",
     shortDescription: "Create your own professional bio link page and showcase your digital products, social links, WhatsApp, email and payment links \u2014 all in one place.",
     description: "LinkNest Pro is a modern, responsive personal bio and digital-store website template designed for creators, freelancers, developers, influencers and small businesses.\n\nTurn one simple link into your own professional online profile where visitors can:\n\n\u{1F464} View your profile & bio\n\u{1F517} Access all your important links\n\u{1F4F1} Connect through WhatsApp\n\u{1F4E7} Contact you by email\n\u{1F310} Visit your website and social profiles\n\u{1F6CD}\uFE0F Browse your digital products\n\u{1F4B0} See product prices\n\u{1F525} Click Buy Now and continue to your payment/checkout page\n\nNo monthly subscription. No framework required. Just customize, deploy and use.",
-    category: "templates",
-    categoryLabel: "Website Templates",
+    category: "commerce-templates",
+    categoryLabel: "Commerce Templates",
     productType: "DOWNLOAD",
     price: 550,
     originalPrice: 999,
@@ -1292,8 +1370,8 @@ var PRODUCTS = [
     title: "NeuraAI \u2014 Premium AI SaaS Template",
     shortDescription: "A premium, modern AI SaaS website template designed for AI startups, automation platforms, productivity tools, and next-generation software products.",
     description: "NeuraAI \u2014 Premium AI SaaS Website is a professionally designed, modern website template built for AI startups, SaaS companies, automation platforms, AI tools, and technology products.\n\nIt combines a sophisticated visual system with clear product storytelling, feature sections, pricing layouts, integrations, testimonials, FAQs, and conversion-focused call-to-action sections.\n\nThe template is designed to help you launch a professional AI/SaaS website quickly while keeping the codebase clean, responsive, customizable, and deployment-ready.\n\nWhether you're launching an AI writing tool, automation platform, productivity application, analytics product, or another SaaS product, NeuraAI provides a strong foundation that can be customized to your brand.",
-    category: "templates",
-    categoryLabel: "Website Templates",
+    category: "saas-finance-templates",
+    categoryLabel: "SaaS & Finance Templates",
     productType: "DOWNLOAD",
     price: 750,
     originalPrice: 1500,
@@ -1406,8 +1484,8 @@ var PRODUCTS = [
     title: "Finora \u2014 Premium Fintech Template",
     shortDescription: "Build a professional fintech presence with Finora \u2014 a modern responsive website template for digital banking, payments, investment platforms, financial SaaS, wallets and finance applications.",
     description: "Finora is a professional fintech website template created for modern financial technology businesses that need a trustworthy, premium, and conversion-focused online presence.\n\nThe design combines a clean financial interface with modern dashboards, analytics, payment-focused sections, investment visuals, pricing layouts, feature showcases, and responsive components.\n\nWhether you are launching a fintech startup, digital banking platform, digital wallet, or a financial SaaS, Finora provides a high-quality frontend starting point that saves dozens of hours of design and development time.",
-    category: "templates",
-    categoryLabel: "Website Templates",
+    category: "saas-finance-templates",
+    categoryLabel: "SaaS & Finance Templates",
     productType: "DOWNLOAD",
     price: 1100,
     originalPrice: 1999,
@@ -1511,8 +1589,8 @@ var PRODUCTS = [
     title: "Learnify \u2014 Premium LMS Template",
     shortDescription: "Build a professional e-learning experience with Learnify \u2014 a modern responsive website template for online courses, instructors, academies, coaching businesses and digital education platforms.",
     description: "Learnify is a premium online education and Learning Management System (LMS) website template designed to create a professional learning experience for students, instructors, and education businesses.\n\nThe template provides a complete visual foundation for showcasing courses, instructors, learning paths, student progress, lessons, quizzes, certificates, pricing plans, and educational content.\n\nWhether you are launching an online academy, code camp, corporate training portal, or a coaching website, Learnify gives you a clean modern starting point with modular, reusable layouts.",
-    category: "templates",
-    categoryLabel: "Website Templates",
+    category: "education-templates",
+    categoryLabel: "Education Templates",
     productType: "DOWNLOAD",
     price: 1400,
     originalPrice: 2499,
@@ -1624,8 +1702,8 @@ var PRODUCTS = [
     title: "Velora \u2014 Complete E-Commerce Template",
     shortDescription: "Build a premium online shopping experience with Velora \u2014 a complete responsive e-commerce frontend for fashion, electronics, beauty, lifestyle, accessories and modern retail brands.",
     description: "Velora is a premium complete e-commerce frontend template designed to provide a polished, high-end online shopping experience.\n\nInstead of being just a simple e-commerce landing page, Velora includes the complete customer-facing shopping journey \u2014 from discovering products and browsing categories to product details, wishlist, cart, checkout, account management and order tracking.\n\nIts modern visual system combines premium typography, spacious layouts, product-focused imagery, smooth interactions, responsive components and a conversion-focused shopping experience.",
-    category: "templates",
-    categoryLabel: "Website Templates",
+    category: "commerce-templates",
+    categoryLabel: "Commerce Templates",
     productType: "DOWNLOAD",
     price: 5500,
     originalPrice: 9999,
@@ -1745,8 +1823,8 @@ var PRODUCTS = [
     title: "WorkHub \u2014 Freelancer Marketplace Template",
     shortDescription: "Build a complete Fiverr-style freelance marketplace with WorkHub \u2014 a premium React frontend template featuring buyer accounts, seller profiles, service listings, packages, orders, messaging, reviews, analytics, earnings and admin dashboard.",
     description: "WorkHub is a premium freelancer marketplace website template designed for businesses that want to build their own online freelance platform.\n\nThe template provides a complete marketplace experience where users can register as buyers, sellers, or both. Buyers can discover freelancers and services, compare packages, place orders, communicate with sellers and manage their projects. Sellers can create professional profiles, publish services, manage orders, communicate with clients and monitor their earnings and performance.\n\nWorkHub includes the complete frontend experience for a modern freelance marketplace, from user registration and service discovery to checkout, order management, messaging, reviews, seller analytics and platform administration.",
-    category: "templates",
-    categoryLabel: "Website Templates",
+    category: "marketplace-templates",
+    categoryLabel: "Marketplace Templates",
     productType: "DOWNLOAD",
     price: 7500,
     originalPrice: 19999,
@@ -2412,14 +2490,16 @@ function normalizeProductAssets(product, fallback) {
   const safeImage = isBrowserSafeAssetUrl(product?.image) ? product.image.trim() : isBrowserSafeAssetUrl(fallback?.image) ? fallback.image.trim() : "";
   const productGallery = normalizeGallery(product?.gallery);
   const fallbackGallery = normalizeGallery(fallback?.gallery);
+  const category = typeof product?.category === "string" && product.category ? product.category : "other";
+  const customCategoryLabel = typeof product?.categoryLabel === "string" ? product.categoryLabel : "";
   const normalized = {
     ...product,
     title: typeof product?.title === "string" && product.title.trim() ? product.title.trim() : String(product?.id || "Untitled Product"),
     slug: typeof product?.slug === "string" && product.slug ? product.slug : product?.id,
     shortDescription: typeof product?.shortDescription === "string" ? product.shortDescription : "",
     description: typeof product?.description === "string" ? product.description : "",
-    category: typeof product?.category === "string" && product.category ? product.category : "other",
-    categoryLabel: typeof product?.categoryLabel === "string" && product.categoryLabel ? product.categoryLabel : product?.category || "Digital Product",
+    category,
+    categoryLabel: CATEGORIES.find((entry) => entry.slug === category)?.name || customCategoryLabel || (category === "other" ? "Digital Product" : category),
     productType: typeof product?.productType === "string" && product.productType ? product.productType : "DOWNLOAD",
     price: Number.isFinite(Number(product?.price)) ? Number(product.price) : Number(fallback?.price || 0),
     image: safeImage,
@@ -2446,6 +2526,9 @@ function mergeProductCatalog(staticProducts, databaseProducts) {
     if (!databaseProduct?.id || typeof databaseProduct.id !== "string") continue;
     const staticProduct = catalog.get(databaseProduct.id);
     const merged = staticProduct ? { ...staticProduct, ...databaseProduct } : { ...databaseProduct };
+    if (staticProduct && databaseProduct.category === "templates" && CATEGORIES.find((entry) => entry.slug === staticProduct.category)?.parentSlug === "templates") {
+      merged.category = staticProduct.category;
+    }
     catalog.set(databaseProduct.id, normalizeProductAssets(merged, staticProduct));
   }
   return Array.from(catalog.values()).filter((product) => {
@@ -3280,9 +3363,19 @@ app.put("/api/user/profile", requireAuth, async (req, res) => {
     res.status(503).json({ success: false, message: "Could not save profile changes." });
   }
 });
+function normalizeSavedCart(items) {
+  if (!Array.isArray(items)) return [];
+  const byProduct = /* @__PURE__ */ new Map();
+  for (const item of items) {
+    const id = item?.product?.id || item?.productId;
+    if (typeof id !== "string" || !id || byProduct.has(id)) continue;
+    byProduct.set(id, { ...item, quantity: 1 });
+  }
+  return [...byProduct.values()];
+}
 app.get("/api/user/cart", requireAuth, async (req, res) => {
   try {
-    const items = await FirebaseRtdb.getUserCart(req.userId);
+    const items = normalizeSavedCart(await FirebaseRtdb.getUserCart(req.userId));
     res.json({ success: true, items });
   } catch {
     res.status(500).json({ success: false, message: "Failed to fetch cart." });
@@ -3290,8 +3383,8 @@ app.get("/api/user/cart", requireAuth, async (req, res) => {
 });
 app.post("/api/user/cart", requireAuth, async (req, res) => {
   try {
-    const { items } = req.body;
-    await FirebaseRtdb.setUserCart(req.userId, items || []);
+    const items = normalizeSavedCart(req.body.items);
+    await FirebaseRtdb.setUserCart(req.userId, items);
     res.json({ success: true, items });
   } catch {
     res.status(500).json({ success: false, message: "Failed to save cart." });
@@ -3384,25 +3477,27 @@ var handleOrderCreation = async (req, res) => {
     }
     let calculatedSubtotal = 0;
     const validatedItems = [];
+    const orderedProductIds = /* @__PURE__ */ new Set();
     let primaryProductId = "";
     let primaryProductName = "";
     const productList = await getProductCatalog();
     for (const ci of items) {
-      const rawId = ci.productId || ci.product?.id || ci.id;
+      const rawId = ci?.productId || ci?.product?.id || ci?.id;
       const matchedProduct = productList.find((p) => p.id === rawId || p.slug === rawId);
       if (!matchedProduct) {
         return res.status(400).json({ success: false, message: `Unknown product ID: ${rawId}`, requestId });
       }
-      const quantity = ci.quantity === void 0 ? 1 : Number(ci.quantity);
-      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
-        return res.status(400).json({ success: false, message: "Invalid quantity (must be between 1 and 10).", requestId });
+      const quantity = ci.quantity ?? 1;
+      if (quantity !== 1 && quantity !== "1" || orderedProductIds.has(matchedProduct.id)) {
+        return res.status(400).json({ success: false, message: "Each product can be ordered only once per order.", requestId });
       }
+      orderedProductIds.add(matchedProduct.id);
       if (!primaryProductId) {
         primaryProductId = matchedProduct.id;
         primaryProductName = matchedProduct.title;
       }
       const serverPrice = matchedProduct.price;
-      calculatedSubtotal += serverPrice * quantity;
+      calculatedSubtotal += serverPrice;
       validatedItems.push({
         productId: matchedProduct.id,
         productTitle: matchedProduct.title,
@@ -3411,7 +3506,7 @@ var handleOrderCreation = async (req, res) => {
         category: matchedProduct.categoryLabel || matchedProduct.category,
         productType: matchedProduct.productType || "DOWNLOAD",
         price: serverPrice,
-        quantity,
+        quantity: 1,
         downloadUrl: `/api/downloads/${matchedProduct.id}`,
         fileSize: matchedProduct.fileSize || "12.4 MB",
         version: matchedProduct.version || "v1.2.0",

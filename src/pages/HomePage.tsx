@@ -28,7 +28,7 @@ export const HomePage: React.FC = () => {
 
             {/* Subtitle */}
             <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
-              Verified codebases, authorized digital resources, and lifetime maintenance updates for creators and developers.
+              Shop original website templates and editable source code I build and sell through FFSHOP.
             </p>
 
             {/* Hero Search Bar */}
@@ -88,10 +88,10 @@ export const HomePage: React.FC = () => {
               Store Guarantee
             </p>
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight leading-tight">
-              Direct &amp; Authorized <br className="hidden sm:inline" />Digital Distribution
+              Buy Directly from the Creator
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              We focus on absolute legal compliance, certified authenticity, and automated delivery frameworks to offer the highest grade customer checkout experience.
+              I’m Prankrishna Das. I design the templates, write the source code and sell my work directly through FFDigital.
             </p>
           </div>
 
@@ -103,9 +103,9 @@ export const HomePage: React.FC = () => {
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-xs font-semibold text-slate-900 uppercase tracking-wider">Authorized Goods</h3>
+                <h3 className="text-xs font-semibold text-slate-900 uppercase tracking-wider">Original Products</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  We only distribute digital products that we are fully authorized to sell, ensuring complete licensing confidence and legal peace of mind.
+                  I own the original designs, source code and product materials you see in the catalog.
                 </p>
               </div>
             </div>
@@ -118,7 +118,7 @@ export const HomePage: React.FC = () => {
               <div className="space-y-1">
                 <h3 className="text-xs font-semibold text-slate-900 uppercase tracking-wider">Instant Delivery</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Receive instant access to downloadable files, secure tokens, and documentation immediately upon payment verification.
+                  We email your download link immediately after payment verification.
                 </p>
               </div>
             </div>

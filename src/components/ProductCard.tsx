@@ -16,9 +16,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 }) => {
   const { navigate, addToCart, cartItems } = useApp();
   const isInCart = cartItems.some((i) => i.product.id === product.id);
-  const discountPercent = product.originalPrice && product.originalPrice > product.price
-    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
-    : 0;
 
   const handleCardClick = () => {
     navigate('/product/:slug', { slug: product.slug });
@@ -38,15 +35,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       <div className={`relative overflow-hidden bg-slate-100 ${isList ? 'md:w-72 shrink-0 border-b md:border-b-0 md:border-r border-slate-200' : 'w-full border-b border-slate-100'}`}>
         <ProductImage product={product} className="w-full aspect-[16/9] !rounded-none !border-0" />
 
-        {/* Discount Badge - TOP-LEFT */}
-        {discountPercent > 0 && (
-          <div className="absolute top-3 left-3 z-10">
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-red-600 text-white tracking-wide uppercase tabular-nums">
-              {discountPercent}% OFF
-            </span>
-          </div>
-        )}
-
         {/* Wishlist Button */}
         <div className="absolute top-3 right-3 z-10">
           <WishlistButton product={product} size="sm" />
@@ -57,9 +45,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
         <div>
           {/* Metadata Line */}
-          {product.tags.length > 0 && (
+          {product.categoryLabel && (
             <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider truncate mb-1.5">
-              {product.tags.slice(0, 2).join(' · ')}
+              {product.categoryLabel}
             </p>
           )}
 
@@ -78,7 +66,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <div className="pt-3 border-t border-slate-100 flex flex-col gap-3">
           {/* Price line */}
           <div className="flex items-center justify-between gap-2">
-            <Price price={product.price} originalPrice={product.originalPrice} size="sm" showDiscountBadge={false} />
+            <Price price={product.price} size="sm" />
             <span className="text-[11px] text-slate-500 font-medium whitespace-nowrap">Digital Delivery</span>
           </div>
 
@@ -88,7 +76,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             onClick={(e) => {
               e.stopPropagation();
               if (!isInCart) {
-                addToCart(product, 1);
+                addToCart(product);
               }
               navigate('/checkout');
             }}

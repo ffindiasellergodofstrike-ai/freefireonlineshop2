@@ -636,7 +636,7 @@ export const CheckoutPage: React.FC = () => {
               <div className="space-y-0.5">
                 <span className="font-semibold text-slate-900 block">FFDigital Verified Delivery Guarantee</span>
                 <p className="text-slate-600 leading-relaxed">
-                  Direct digital download delivery via email and dashboard. Protected by 24-48 hr resolution policy for download issues or payment disputes.
+                  Your download link is emailed as soon as payment is verified. If your order is not delivered, contact FFSHOP for help under the Refund &amp; Cancellation Policy.
                 </p>
               </div>
             </div>

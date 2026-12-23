@@ -1,3 +1,4 @@
+import { CATEGORIES } from '../src/data/products';
 import { normalizeProductPreviewUrl } from './productPreview';
 
 const HIDDEN_PRODUCT_STATUSES = new Set(['archived', 'draft', 'inactive']);
@@ -28,6 +29,9 @@ export function normalizeProductAssets(product: any, fallback?: any): any {
   const productGallery = normalizeGallery(product?.gallery);
   const fallbackGallery = normalizeGallery(fallback?.gallery);
 
+  const category = typeof product?.category === 'string' && product.category ? product.category : 'other';
+  const customCategoryLabel = typeof product?.categoryLabel === 'string' ? product.categoryLabel : '';
+
   const normalized = {
     ...product,
     title: typeof product?.title === 'string' && product.title.trim()
@@ -36,10 +40,9 @@ export function normalizeProductAssets(product: any, fallback?: any): any {
     slug: typeof product?.slug === 'string' && product.slug ? product.slug : product?.id,
     shortDescription: typeof product?.shortDescription === 'string' ? product.shortDescription : '',
     description: typeof product?.description === 'string' ? product.description : '',
-    category: typeof product?.category === 'string' && product.category ? product.category : 'other',
-    categoryLabel: typeof product?.categoryLabel === 'string' && product.categoryLabel
-      ? product.categoryLabel
-      : product?.category || 'Digital Product',
+    category,
+    categoryLabel: CATEGORIES.find((entry) => entry.slug === category)?.name
+      || customCategoryLabel || (category === 'other' ? 'Digital Product' : category),
     productType: typeof product?.productType === 'string' && product.productType
       ? product.productType
       : 'DOWNLOAD',
@@ -77,6 +80,11 @@ export function mergeProductCatalog(staticProducts: any[], databaseProducts: any
     const merged = staticProduct
       ? { ...staticProduct, ...databaseProduct }
       : { ...databaseProduct };
+    // Existing catalog records used the parent category for bundled templates.
+    if (staticProduct && databaseProduct.category === 'templates'
+      && CATEGORIES.find((entry) => entry.slug === staticProduct.category)?.parentSlug === 'templates') {
+      merged.category = staticProduct.category;
+    }
     catalog.set(databaseProduct.id, normalizeProductAssets(merged, staticProduct));
   }
 

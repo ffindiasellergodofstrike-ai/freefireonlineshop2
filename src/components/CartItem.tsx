@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trash2, Plus, Minus } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { CartItem as CartItemType } from '../types';
 import { ProductImage } from './ProductImage';
 import { useApp } from '../context/AppContext';
@@ -9,9 +9,8 @@ interface CartItemProps {
 }
 
 export const CartItem: React.FC<CartItemProps> = ({ item }) => {
-  const { removeFromCart, updateCartQuantity, navigate } = useApp();
-  const { product, price, quantity } = item;
-  const itemTotal = price * quantity;
+  const { removeFromCart, navigate } = useApp();
+  const { product, price } = item;
 
   return (
     <div
@@ -50,34 +49,12 @@ export const CartItem: React.FC<CartItemProps> = ({ item }) => {
 
       {/* Quantity & Subtotal */}
       <div className="flex items-center justify-between sm:justify-end gap-5 w-full sm:w-auto border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100">
-        {/* Quantity Controls */}
-        <div className="flex items-center border border-slate-200 rounded-lg bg-slate-50 p-1">
-          <button
-            id={`dec-qty-${product.id}`}
-            onClick={() => updateCartQuantity(product.id, quantity - 1)}
-            disabled={quantity <= 1}
-            className="p-1.5 text-slate-500 hover:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed rounded-md hover:bg-white transition-colors min-w-[32px] min-h-[32px] flex items-center justify-center cursor-pointer"
-            aria-label="Decrease quantity"
-          >
-            <Minus className="w-3.5 h-3.5" />
-          </button>
-          <span className="px-3 text-xs font-bold text-slate-800 min-w-[28px] text-center tabular-nums">
-            {quantity}
-          </span>
-          <button
-            id={`inc-qty-${product.id}`}
-            onClick={() => updateCartQuantity(product.id, quantity + 1)}
-            className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md hover:bg-white transition-colors min-w-[32px] min-h-[32px] flex items-center justify-center cursor-pointer"
-            aria-label="Increase quantity"
-          >
-            <Plus className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        <span className="text-xs font-semibold text-slate-600">Qty 1</span>
 
         {/* Item Total */}
         <div className="text-right min-w-[80px]">
           <span className="text-base sm:text-lg font-bold text-slate-900 tabular-nums">
-            ₹{itemTotal.toFixed(2)}
+            ₹{price.toFixed(2)}
           </span>
         </div>
 

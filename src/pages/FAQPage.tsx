@@ -19,7 +19,7 @@ export const FAQPage: React.FC = () => {
       category: 'Downloads',
       question: 'How quickly do I get access to my digital files after payment?',
       answer:
-        'Instantly. The moment your transaction completes, you are directed to the secure download vault where your digital package is provisioned. A confirmation backup email is also dispatched immediately.',
+        'As soon as payment is verified, FFDigital emails a secure download link to the address you entered at checkout. If the email does not arrive, check your spam folder and contact support.',
     },
     {
       category: 'Technical',
@@ -79,7 +79,7 @@ export const FAQPage: React.FC = () => {
       category: 'Refunds',
       question: 'What is your refund policy?',
       answer:
-        'As this is a digital downloadable product, we generally do not offer refunds once the files have been accessed. However, if there is a technical defect we cannot fix, we will evaluate refund requests on a case-by-case basis.',
+        'If your payment was confirmed and we could not deliver a working link for the correct product, contact support within 7 calendar days. We can initiate a refund after verifying non-delivery. After successful delivery, the purchase is final under our policy, subject to statutory rights. Paid digital orders have no cancellation window.',
     },
   ];
 

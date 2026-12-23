@@ -66,7 +66,7 @@ export const CartPage: React.FC = () => {
       <div className="pb-4 border-b border-slate-200">
         <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Shopping Cart</h1>
         <p className="text-slate-500 text-xs sm:text-sm mt-1">
-          Review your digital products and proceed to instant checkout.
+          Add different products to the same order. Each product is limited to one copy.
         </p>
       </div>
 
