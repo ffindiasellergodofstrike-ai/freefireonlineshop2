@@ -190,7 +190,7 @@ export const ProductDetailsPage: React.FC = () => {
   const faqsList: FAQItem[] = product.faqs || [
     {
       question: 'How is this digital product delivered after payment?',
-      answer: 'Delivery is immediate. As soon as your payment is verified, the order is updated to Paid and access is unlocked in your My Downloads vault with secure download tokens.',
+      answer: 'As soon as payment is verified, FFDigital emails the download link to the address used at checkout.',
     },
     {
       question: 'Are future version updates and security fixes included?',
@@ -295,7 +295,7 @@ export const ProductDetailsPage: React.FC = () => {
                 size="xl"
               />
               <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                Includes the downloadable files and usage rights under the product licence.
+                Includes editable files created by Prankrishna Das, sold directly by FFSHOP, with usage rights under the product licence.
               </p>
               {product.whatsIncluded.length > 0 && (
                 <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-slate-600">
@@ -330,7 +330,7 @@ export const ProductDetailsPage: React.FC = () => {
             <div className="pt-2 space-y-2.5 text-xs text-slate-600">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Instant electronic delivery upon payment confirmation</span>
+                <span>Download link emailed immediately after payment verification</span>
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />

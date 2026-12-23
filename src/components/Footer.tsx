@@ -50,9 +50,9 @@ export const Footer: React.FC = () => {
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div className="space-y-1">
-              <h4 className="text-sm font-semibold text-white tracking-tight">Authorized Digital Goods</h4>
+              <h4 className="text-sm font-semibold text-white tracking-tight">Created and Sold by FFSHOP</h4>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                We only distribute digital products that we are fully authorized to sell, ensuring complete licensing confidence and legal peace of mind.
+                Every template is created and owned by Prankrishna Das and sold directly by FFSHOP.
               </p>
             </div>
           </div>
@@ -64,7 +64,7 @@ export const Footer: React.FC = () => {
             <div className="space-y-1">
               <h4 className="text-sm font-semibold text-white tracking-tight">Instant Electronic Delivery</h4>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                Receive instant access to downloadable files, secure tokens, and documentation immediately upon payment verification.
+                We email your download link immediately after payment verification.
               </p>
             </div>
           </div>

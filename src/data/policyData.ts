@@ -15,6 +15,11 @@ export interface Policy {
   sections: PolicySection[];
 }
 
+const immediateEmailDelivery = 'As soon as FFDigital verifies payment, we automatically send an email with a secure download link to the address provided at checkout.';
+const noCancellationWindow = 'Paid digital orders have no cancellation window because fulfillment starts as soon as payment is verified.';
+const nonDeliverySupport = 'If you paid and did not receive a working download link, contact ffdigital.support@gmail.com or call +91 9793970031 with your order ID and payment reference. We can initiate a refund if we verify that payment succeeded and delivery could not be completed.';
+const originalProductOwnership = 'Prankrishna Das, the sole proprietor of FFSHOP, creates and owns FFDigital’s original templates, source code and product materials. FFSHOP sells them directly. No third-party seller, reseller or supplier creates or sources these products for FFSHOP.';
+
 const rawPolicyData: Record<string, Policy> = {
   terms: {
     slug: "terms",
@@ -45,12 +50,12 @@ const rawPolicyData: Record<string, Policy> = {
       {
         id: "digital-product-delivery",
         title: "4. Digital delivery and cancellation",
-        content: "We deliver purchased files electronically after payment verification. Our Shipping & Delivery Policy explains delivery times, and our Refund & Cancellation Policy explains eligibility, deadlines and support channels."
+        content: `${immediateEmailDelivery} ${noCancellationWindow} See the Refund & Cancellation Policy for non-delivery claims.`
       },
       {
         id: "intellectual-property",
         title: "5. Intellectual property and licences",
-        content: "FFSHOP and its licensors retain the intellectual property rights in the storefront and its digital products. A purchase grants the usage rights in the applicable product licence. You need permission to redistribute or resell the source package unless the licence expressly allows it. Third-party components remain subject to their own licences."
+        content: `${originalProductOwnership} A purchase grants usage rights under the applicable product licence. Third-party libraries included in a package remain subject to their own licences.`
       },
       {
         id: "termination",
@@ -81,19 +86,20 @@ const rawPolicyData: Record<string, Policy> = {
     lastUpdated: "December 23, 2026",
     quickSummary: [
       "Submit eligible refund requests within 7 calendar days.",
-      "Request cancellation within 30 minutes of payment confirmation and before download access is issued.",
+      noCancellationWindow,
+      "If verified payment succeeded and we could not deliver the correct product, we can initiate a refund. The purchase is final once our server successfully delivers the correct product, subject to statutory rights.",
       "Contact us by email or phone. Approved refunds go to the original payment method within 5 to 7 working days."
     ],
     sections: [
       {
         id: "refund-eligibility",
-        title: "1. When a refund is available",
-        content: "We review refund requests for non-delivery after 24 hours of confirmed payment, a wrong or materially incomplete product, duplicate charges for one order, or a verified debit for a failed order. Once access to the correct digital product has been issued, change-of-mind refunds, returns and exchanges are unavailable. Your statutory rights still apply."
+        title: "1. Verified non-delivery and completed orders",
+        content: `If payment was verified and our server did not successfully deliver a working download link for the purchased product, we can initiate a refund after reviewing the payment and delivery records. Once our server successfully delivers that link, the purchase is final under this policy, even if the link has not been opened or the files have not been downloaded. Duplicate charges and debits for failed orders can be reviewed separately. Your statutory rights still apply.`
       },
       {
         id: "refund-request-window",
         title: "2. Refund request window",
-        content: "Request an eligible refund within 7 calendar days. Count from delivery for a wrong or materially incomplete product, from the end of the 24-hour delivery window for non-delivery, or from the relevant debit for a duplicate or failed payment."
+        content: "Report non-delivery within 7 calendar days of payment confirmation. If the email does not arrive after confirmation, you can contact us immediately. Report duplicate charges or a debit for a failed order within 7 calendar days of the relevant debit."
       },
       {
         id: "refund-process",
@@ -107,8 +113,8 @@ const rawPolicyData: Record<string, Policy> = {
       },
       {
         id: "order-cancellation",
-        title: "5. Cancellation deadline and channels",
-        content: "Request cancellation within 30 minutes of payment confirmation and before download access is issued, whichever comes first. Digital delivery may begin immediately. Email ffdigital.support@gmail.com at any time or call +91 9793970031 during support hours. Include your order ID, payment reference and the email address or mobile number used at checkout. When a cancellation is approved, the full amount paid is refunded to the original payment method."
+        title: "5. Paid digital orders and cancellation",
+        content: `${immediateEmailDelivery} ${noCancellationWindow}`
       }
     ]
   },
@@ -119,8 +125,8 @@ const rawPolicyData: Record<string, Policy> = {
     lastUpdated: '[DATE]',
     quickSummary: [
       'FFDigital sells exclusively digital downloadable products, website templates, and source code.',
-      'Delivery is 100% digital via instant dashboard download, email dispatch, or order panel.',
-      'Expected delivery window: instant to within 5 minutes to 24 hours after successful payment.',
+      'Paid orders may also show a download link on the order confirmation page or account dashboard.',
+      'We email a secure download link immediately after payment verification.',
       'No physical shipping or shipping fees apply.',
       'Zero shipping charges across all digital assets.',
     ],
@@ -132,18 +138,18 @@ const rawPolicyData: Record<string, Policy> = {
       },
       {
         id: 'delivery-channels',
-        title: '2. Delivery Channels & Methods',
-        content: 'Fulfillment is conducted entirely online through the following channels: \n\n• Instant Customer Dashboard Download: Immediate access to source code ZIP packages directly from your customer account page upon successful payment. \n• Email Dispatch: Digital invoice, secure download links, and setup documentation sent to your registered email address. \n• Order Confirmation Page: Direct one-click download access available immediately on the post-checkout confirmation screen.'
+        title: "2. Delivery by email",
+        content: `${immediateEmailDelivery} Download access may also be available on the order confirmation page or in your account dashboard.`
       },
       {
         id: 'delivery-timeframe',
-        title: '3. Expected Delivery Timelines',
-        content: 'Orders are typically fulfilled instantly (within 5 minutes to 24 hours) following successful payment verification by our payment gateway. You will receive an instant electronic confirmation as soon as fulfillment is complete.'
+        title: "3. When fulfillment starts",
+        content: noCancellationWindow
       },
       {
         id: 'potential-delays',
-        title: '4. Potential Causes for Delivery Delays',
-        content: 'While we strive for instantaneous fulfillment, delivery delays may occasionally occur due to: \n\n• Incorrect or mistyped email address submitted by the customer. \n• Payment gateway fraud check or banking verification hold. \n• Temporary network interruption during payment webhook processing. \n\nIf your order has not been delivered within 24 hours, please contact our support team immediately at ffdigital.support@gmail.com for prioritized manual resolution.'
+        title: "4. Missing delivery email",
+        content: `Check the email address you entered at checkout and your spam folder. ${nonDeliverySupport}`
       },
       {
         id: 'support-hours',
@@ -301,7 +307,7 @@ const rawPolicyData: Record<string, Policy> = {
     subtitle: 'Legal regulations declaring absolute ownership of source files, templates, and protection clauses.',
     lastUpdated: '[DATE]',
     quickSummary: [
-      'All source codes, graphics, and written materials are fully copyrighted.',
+      'Prankrishna Das owns the original source code, designs and documentation created for FFDigital.',
       'Created and owned strictly by individual Proprietor Prankrishna Das.',
       'No resale, redistribution, or modification for competing purposes.',
       'Active legal protection under the Indian Copyright Act, 1957.',
@@ -309,8 +315,8 @@ const rawPolicyData: Record<string, Policy> = {
     sections: [
       {
         id: 'proprietor-ownership',
-        title: '1. Absolute Content & Design Ownership',
-        content: 'All files, digital products, templates, scripts, graphics, source codes, guides, and textual materials published on FFDigital are the exclusive intellectual property of the Proprietor, Prankrishna Das. These assets are protected by Indian copyright laws, international treaties, and trademark regulations. Unlicensed reproduction or piracy is strictly prohibited.'
+        title: "1. Ownership of original products",
+        content: `${originalProductOwnership} Original material is protected under applicable copyright law. Third-party software libraries remain subject to their own licences.`
       },
       {
         id: 'no-commercial-resale',
@@ -533,40 +539,28 @@ const rawPolicyData: Record<string, Policy> = {
       }
     ]
   },
-  'cancellation': {
+  cancellation: {
     slug: 'cancellation',
     title: 'Cancellation Policy',
-    subtitle: 'Official guidelines and procedures regarding order cancellations for digital website templates and code packages.',
+    subtitle: 'Automatic fulfillment of paid digital orders and help with non-delivery.',
     lastUpdated: 'December 23, 2026',
     quickSummary: [
-      'Digital products and templates cannot be cancelled once download access is generated.',
-      'Request cancellation within 30 minutes of payment confirmation and before download access is issued.',
-      'Request via email (ffdigital.support@gmail.com) or phone (+91 9793970031).',
-      'Approved cancellations are refunded to the original payment source within 5 to 7 working days.',
-      'Customer support available Monday to Saturday, 10:00 AM to 6:00 PM IST.',
+      noCancellationWindow,
+      'FFDigital emails the download link immediately after payment verification.',
+      'Contact support if you paid and did not receive a working download link.',
     ],
     sections: [
       {
         id: 'cancellation-overview',
-        title: '1. Order Cancellation Parameters',
-        content: 'Because FFDigital specializes in instant digital downloads, website templates, and developer scripts, fulfillment begins promptly upon payment confirmation. Once digital files or source code packages have been electronically delivered or downloaded, cancellations are strictly not permitted.'
-      },
-      {
-        id: 'cancellation-eligibility',
-        title: '2. Pre-Fulfillment Cancellation Eligibility',
-        content: "Request cancellation within 30 minutes of payment confirmation and before download access is issued, whichever comes first. Digital delivery may begin immediately. Email ffdigital.support@gmail.com at any time or call +91 9793970031 during support hours. Include your order ID, payment reference and the email address or mobile number used at checkout."
-      },
-      {
-        id: 'how-to-cancel',
-        title: '3. How to Submit a Cancellation Request',
-        content: 'To request a cancellation before delivery starts, contact us immediately: \n\n• Email: ffdigital.support@gmail.com \n• Phone: +91 9793970031 \n• Operational Hours: Monday to Saturday, 10:00 AM to 6:00 PM IST \n\nPlease provide your Order ID, Payment Proof (UTR/Transaction ID), and registered email or mobile number.'
+        title: '1. Paid digital orders',
+        content: `${immediateEmailDelivery} ${noCancellationWindow} After our server successfully delivers the link for the correct product, the order is final under this policy, subject to statutory rights.`,
       },
       {
         id: 'cancellation-refund',
-        title: '4. Cancellation Refund Processing',
-        content: 'If your cancellation request is approved, the full amount paid is returned to your original payment method within 5 to 7 working days of approval, subject to your bank or payment provider.'
-      }
-    ]
+        title: '2. Help with non-delivery',
+        content: `${nonDeliverySupport} See the Refund & Cancellation Policy for the refund request deadline and processing time.`,
+      },
+    ],
   },
   'content': {
     slug: 'content',
@@ -574,7 +568,7 @@ const rawPolicyData: Record<string, Policy> = {
     subtitle: 'Official guidelines regarding digital file hosting, content integrity, and intellectual property on FFDigital.',
     lastUpdated: '[DATE]',
     quickSummary: [
-      'Declares ownership over all scripts, codes, graphics, and documentation.',
+      'FFSHOP sells only original products created by its proprietor, Prankrishna Das.',
       'Prohibits illegal resale, hotlinking, or redistribution of files.',
       'Allows user customizations for personal and client project implementation.',
       'Active enforcement under copyright laws and intellectual property treaties.',
@@ -582,8 +576,8 @@ const rawPolicyData: Record<string, Policy> = {
     sections: [
       {
         id: 'content-ownership',
-        title: '1. Content Integrity & Intellectual Property',
-        content: 'All digital products, source files, design layouts, documentation, visual images, and assets hosted on FFDigital are the copyright of the Proprietor. These digital assets are protected by the Indian Copyright Act of 1957. Unauthorized copying, standalone redistribution, or unlicensed usage of any hosted content is strictly forbidden.'
+        title: "1. Content and intellectual property",
+        content: `${originalProductOwnership} Third-party software libraries remain subject to their own licences. Unauthorized copying and standalone redistribution of FFDigital’s original material are prohibited.`
       },
       {
         id: 'license-and-usage',
@@ -604,8 +598,8 @@ const rawPolicyData: Record<string, Policy> = {
     lastUpdated: '[DATE]',
     quickSummary: [
       'FFDigital sells exclusively digital software templates, scripts, and electronic resources.',
-      'Delivery is 100% digital via instant download, email dispatch, or customer dashboard.',
-      'Expected delivery window: instant to within 5 minutes to 24 hours after successful payment.',
+      'Paid orders may also show a download link on the order confirmation page or account dashboard.',
+      'We email a secure download link immediately after payment verification.',
       'No physical shipping or shipping fees apply.',
       'Zero shipping fees across all electronic assets.',
     ],
@@ -617,13 +611,13 @@ const rawPolicyData: Record<string, Policy> = {
       },
       {
         id: 'fulfillment',
-        title: '2. Delivery Channels & Timelines',
-        content: 'Delivery is executed online via instant download links, email dispatch, or directly within your customer dashboard order panel. Typical delivery is completed instantly to within 5 minutes to 24 hours following payment confirmation.'
+        title: "2. Delivery by email",
+        content: `${immediateEmailDelivery} Download access may also be available on the order confirmation page or in your account dashboard.`
       },
       {
         id: 'delays-disclaimer',
-        title: '3. Potential Causes for Delays',
-        content: 'Delays may occasionally occur due to incorrect email address submitted by customer, bank verification holds, or technical system maintenance. If an order is delayed beyond 24 hours, contact support at ffdigital.support@gmail.com or +91 9793970031.'
+        title: "3. Missing delivery email",
+        content: `Check your spam folder and the email address you entered at checkout. ${nonDeliverySupport}`
       },
       {
         id: 'support-info',

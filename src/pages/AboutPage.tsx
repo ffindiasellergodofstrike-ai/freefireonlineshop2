@@ -33,9 +33,9 @@ export const AboutPage: React.FC = () => {
           <div className="w-10 h-10 rounded-lg bg-slate-100 text-blue-600 flex items-center justify-center">
             <Code2 className="w-5 h-5" />
           </div>
-          <h3 className="text-lg font-bold text-slate-900">Authorized Code & Tools</h3>
+          <h3 className="text-lg font-bold text-slate-900">Created by Prankrishna Das</h3>
           <p className="text-sm text-slate-600 leading-relaxed">
-            All scripts, tools, and downloadable packages are developed or officially authorized by our team, ensuring full licensing compliance.
+            Prankrishna Das designs and builds every product sold on FFDigital and owns the original designs and source code.
           </p>
         </div>
 
@@ -45,7 +45,7 @@ export const AboutPage: React.FC = () => {
           </div>
           <h3 className="text-lg font-bold text-slate-900">Instant Electronic Delivery</h3>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Upon successful checkout verification, secure download tokens and account records are generated instantly without delays.
+            As soon as payment is verified, FFDigital sends a download link to the email address used at checkout.
           </p>
         </div>
 
@@ -69,8 +69,8 @@ export const AboutPage: React.FC = () => {
           <div className="flex items-start gap-3">
             <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
             <div>
-              <strong className="text-white block font-semibold">Strict Single-Store Direct Sales</strong>
-              We do not aggregate random third-party uploads or unverified marketplace submissions.
+              <strong className="text-white block font-semibold">Sold Directly by FFSHOP</strong>
+              FFSHOP sells the proprietor’s own work directly. It does not purchase products for resale or accept third-party sellers or product submissions.
             </div>
           </div>
           <div className="flex items-start gap-3">
@@ -170,7 +170,7 @@ export const AboutPage: React.FC = () => {
           Explore Our Digital Catalog
         </h3>
         <p className="text-sm text-slate-600 max-w-lg mx-auto">
-          Browse our authorized scripts, developer utilities, downloadable assets, and starter kits.
+          Browse original templates and editable source code created and sold by FFSHOP.
         </p>
         <button
           onClick={() => navigate('/products')}
