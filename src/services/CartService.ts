@@ -17,12 +17,17 @@ class CartServiceImpl {
 
   constructor() {
     this.loadFromStorage();
-    // Subscribe to auth changes to sync user-specific cart from Firebase RTDB
+    let previousUserId: string | undefined;
     AuthService.subscribe((user) => {
-      if (user) {
-        this.fetchUserCart();
-      } else {
-        // Clear private cart on logout
+      const userId = user?.id;
+      if (userId === previousUserId) return;
+
+      const wasSignedIn = previousUserId !== undefined;
+      previousUserId = userId;
+      if (userId) {
+        void this.fetchUserCart();
+      } else if (wasSignedIn) {
+        // Clear the signed-in cart on logout, while keeping guest carts across reloads.
         this.items = [];
         this.appliedCoupon = null;
         this.saveToStorage();
