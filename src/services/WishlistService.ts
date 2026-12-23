@@ -149,14 +149,14 @@ class WishlistServiceImpl {
   public moveToCart(productId: string): boolean {
     const item = this.items.find((i) => i.productId === productId);
     if (!item) return false;
-    CartService.addItem(item.product, 1);
+    CartService.addItem(item.product);
     this.removeFromWishlist(productId);
     return true;
   }
 
   public moveAllToCart(): void {
     this.items.forEach((item) => {
-      CartService.addItem(item.product, 1);
+      CartService.addItem(item.product);
     });
     this.items = [];
     this.saveToStorage();

@@ -23,7 +23,7 @@ export const AboutPage: React.FC = () => {
           About FFDigital
         </h1>
         <p className="text-slate-600 text-base sm:text-lg leading-relaxed">
-          FFDigital is the online storefront of FFSHOP, an Indian sole proprietorship operated by Prankrishna Das. We sell downloadable website templates and editable source code for creator stores, e-commerce, SaaS, finance, online learning and freelance marketplaces. Each listing shows the product preview, included files and setup requirements.
+          I’m Prankrishna Das, the sole proprietor of FFSHOP. I built FFDigital to sell the website templates and editable source code I create for creator stores, e-commerce, SaaS, finance, online learning and freelance marketplaces. I write the product descriptions and documentation so you can see what each download includes and how to use it.
         </p>
       </div>
 
@@ -33,9 +33,9 @@ export const AboutPage: React.FC = () => {
           <div className="w-10 h-10 rounded-lg bg-slate-100 text-blue-600 flex items-center justify-center">
             <Code2 className="w-5 h-5" />
           </div>
-          <h3 className="text-lg font-bold text-slate-900">Created by Prankrishna Das</h3>
+          <h3 className="text-lg font-bold text-slate-900">My Original Work</h3>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Prankrishna Das designs and builds every product sold on FFDigital and owns the original designs and source code.
+            I design and build every product on FFDigital and own the original designs, source code and product materials.
           </p>
         </div>
 
@@ -70,7 +70,7 @@ export const AboutPage: React.FC = () => {
             <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
             <div>
               <strong className="text-white block font-semibold">Sold Directly by FFSHOP</strong>
-              FFSHOP sells the proprietor’s own work directly. It does not purchase products for resale or accept third-party sellers or product submissions.
+              I sell my work directly through FFSHOP. I build the products myself and handle their sale from my own storefront.
             </div>
           </div>
           <div className="flex items-start gap-3">
@@ -170,7 +170,7 @@ export const AboutPage: React.FC = () => {
           Explore Our Digital Catalog
         </h3>
         <p className="text-sm text-slate-600 max-w-lg mx-auto">
-          Browse original templates and editable source code created and sold by FFSHOP.
+          Browse the original templates and editable source code I sell through FFSHOP.
         </p>
         <button
           onClick={() => navigate('/products')}

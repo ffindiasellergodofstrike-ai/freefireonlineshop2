@@ -76,7 +76,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             onClick={(e) => {
               e.stopPropagation();
               if (!isInCart) {
-                addToCart(product, 1);
+                addToCart(product);
               }
               navigate('/checkout');
             }}

@@ -37,17 +37,12 @@ class CartServiceImpl {
       const fresh = ProductService.getProductById(item?.product?.id || item?.productId) || item?.product;
       if (!fresh?.id) continue;
 
-      const quantity = Math.max(1, Number.parseInt(item.quantity, 10) || 1);
-      const existing = byProductId.get(fresh.id);
-      if (existing) {
-        existing.quantity += quantity;
-        continue;
-      }
+      if (byProductId.has(fresh.id)) continue;
 
       byProductId.set(fresh.id, {
         product: fresh,
         price: fresh.price,
-        quantity,
+        quantity: 1,
         addedAt: item.addedAt || new Date().toISOString(),
       });
     }
@@ -141,37 +136,22 @@ class CartServiceImpl {
     return this.items.reduce((sum, item) => sum + item.quantity, 0);
   }
 
-  public addItem(product: Product, quantity = 1): void {
-    const existingIndex = this.items.findIndex((item) => item.product.id === product.id);
+  public addItem(product: Product): boolean {
+    if (this.hasItem(product.id)) return false;
 
-    if (existingIndex > -1) {
-      this.items[existingIndex].quantity += quantity;
-    } else {
-      this.items.push({
-        product,
-        price: product.price,
-        quantity,
-        addedAt: new Date().toISOString(),
-      });
-    }
+    this.items.push({
+      product,
+      price: product.price,
+      quantity: 1,
+      addedAt: new Date().toISOString(),
+    });
     this.saveToStorage();
+    return true;
   }
 
   public removeItem(productId: string): void {
     this.items = this.items.filter((item) => item.product.id !== productId);
     this.saveToStorage();
-  }
-
-  public updateQuantity(productId: string, quantity: number): void {
-    if (quantity <= 0) {
-      this.removeItem(productId);
-      return;
-    }
-    const target = this.items.find((item) => item.product.id === productId);
-    if (target) {
-      target.quantity = quantity;
-      this.saveToStorage();
-    }
   }
 
   public clearCart(): void {

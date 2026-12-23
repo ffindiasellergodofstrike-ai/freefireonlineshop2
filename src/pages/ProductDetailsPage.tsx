@@ -122,7 +122,6 @@ export const ProductDetailsPage: React.FC = () => {
   const slug = decodeURIComponent(rawSlug);
   const product = ProductService.getProductBySlug(slug) || ProductService.getProductBySlug(rawSlug);
 
-  const quantity = 1;
   const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
   const [previewLoadStatus, setPreviewLoadStatus] = useState<'loading' | 'ready' | 'slow'>('loading');
   const [previewReloadKey, setPreviewReloadKey] = useState(0);
@@ -157,11 +156,11 @@ export const ProductDetailsPage: React.FC = () => {
   const relatedProducts = ProductService.getRelatedProducts(product.id, 4);
 
   const handleAddToCart = () => {
-    addToCart(product, quantity);
+    addToCart(product);
   };
 
   const handleBuyNow = () => {
-    addToCart(product, quantity);
+    addToCart(product);
     navigate('/checkout');
   };
 
@@ -295,7 +294,8 @@ export const ProductDetailsPage: React.FC = () => {
                 size="xl"
               />
               <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                Includes editable files created by Prankrishna Das, sold directly by FFSHOP, with usage rights under the product licence.
+                I built this template and sell it directly through FFSHOP. Your purchase includes the editable files and usage rights under the product licence.
+                <span className="mt-1 block font-medium">Prankrishna Das, owner</span>
               </p>
               {product.whatsIncluded.length > 0 && (
                 <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-slate-600">

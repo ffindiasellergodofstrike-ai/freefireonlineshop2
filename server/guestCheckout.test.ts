@@ -171,12 +171,27 @@ test('passwordless guest checkout creates session, blocks admin takeover, and de
     });
     assert.equal(adminCheck.status, 403);
 
-    // 4. Create order directly as guest customer
+    // The same digital product cannot appear twice in a single order.
+    for (const items of [
+      [{ productId: 'linknest-pro', quantity: 2 }],
+      [{ productId: 'linknest-pro', quantity: 1 }, { product: { id: 'linknest-pro' } }],
+    ]) {
+      const rejected = await originalFetch(`${base}/api/user/orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: sidCookie },
+        body: JSON.stringify({ items }),
+      });
+      assert.equal(rejected.status, 400);
+      assert.match((await rejected.json()).message, /only once per order/);
+    }
+    assert.equal(ordersStore.size, 0);
+
+    // 4. Create an order for two different products directly as a guest customer.
     const orderRes = await originalFetch(`${base}/api/user/orders`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: sidCookie },
       body: JSON.stringify({
-        items: [{ productId: 'linknest-pro', quantity: 1 }],
+        items: [{ productId: 'linknest-pro', quantity: 1 }, { productId: 'neura-ai', quantity: 1 }],
         customer: {
           fullName: 'Rahul Kumar',
           email: 'rahul@example.test',
@@ -190,6 +205,9 @@ test('passwordless guest checkout creates session, blocks admin takeover, and de
     const orderJson = await orderRes.json();
     const createdOrder = orderJson.order;
     assert.equal(createdOrder.userId, guestJson.user.id);
+    assert.equal(createdOrder.items.length, 2);
+    assert.deepEqual(createdOrder.items.map((item: any) => item.quantity), [1, 1]);
+    assert.equal(createdOrder.total, 1300);
 
     // 5. Initiate SabPaisa PG 3.0 checkout cleanly
     const initRes = await originalFetch(`${base}/api/payments/sabpaisa/initiate`, {

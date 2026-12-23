@@ -3363,9 +3363,19 @@ app.put("/api/user/profile", requireAuth, async (req, res) => {
     res.status(503).json({ success: false, message: "Could not save profile changes." });
   }
 });
+function normalizeSavedCart(items) {
+  if (!Array.isArray(items)) return [];
+  const byProduct = /* @__PURE__ */ new Map();
+  for (const item of items) {
+    const id = item?.product?.id || item?.productId;
+    if (typeof id !== "string" || !id || byProduct.has(id)) continue;
+    byProduct.set(id, { ...item, quantity: 1 });
+  }
+  return [...byProduct.values()];
+}
 app.get("/api/user/cart", requireAuth, async (req, res) => {
   try {
-    const items = await FirebaseRtdb.getUserCart(req.userId);
+    const items = normalizeSavedCart(await FirebaseRtdb.getUserCart(req.userId));
     res.json({ success: true, items });
   } catch {
     res.status(500).json({ success: false, message: "Failed to fetch cart." });
@@ -3373,8 +3383,8 @@ app.get("/api/user/cart", requireAuth, async (req, res) => {
 });
 app.post("/api/user/cart", requireAuth, async (req, res) => {
   try {
-    const { items } = req.body;
-    await FirebaseRtdb.setUserCart(req.userId, items || []);
+    const items = normalizeSavedCart(req.body.items);
+    await FirebaseRtdb.setUserCart(req.userId, items);
     res.json({ success: true, items });
   } catch {
     res.status(500).json({ success: false, message: "Failed to save cart." });
@@ -3467,25 +3477,27 @@ var handleOrderCreation = async (req, res) => {
     }
     let calculatedSubtotal = 0;
     const validatedItems = [];
+    const orderedProductIds = /* @__PURE__ */ new Set();
     let primaryProductId = "";
     let primaryProductName = "";
     const productList = await getProductCatalog();
     for (const ci of items) {
-      const rawId = ci.productId || ci.product?.id || ci.id;
+      const rawId = ci?.productId || ci?.product?.id || ci?.id;
       const matchedProduct = productList.find((p) => p.id === rawId || p.slug === rawId);
       if (!matchedProduct) {
         return res.status(400).json({ success: false, message: `Unknown product ID: ${rawId}`, requestId });
       }
-      const quantity = ci.quantity === void 0 ? 1 : Number(ci.quantity);
-      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
-        return res.status(400).json({ success: false, message: "Invalid quantity (must be between 1 and 10).", requestId });
+      const quantity = ci.quantity ?? 1;
+      if (quantity !== 1 && quantity !== "1" || orderedProductIds.has(matchedProduct.id)) {
+        return res.status(400).json({ success: false, message: "Each product can be ordered only once per order.", requestId });
       }
+      orderedProductIds.add(matchedProduct.id);
       if (!primaryProductId) {
         primaryProductId = matchedProduct.id;
         primaryProductName = matchedProduct.title;
       }
       const serverPrice = matchedProduct.price;
-      calculatedSubtotal += serverPrice * quantity;
+      calculatedSubtotal += serverPrice;
       validatedItems.push({
         productId: matchedProduct.id,
         productTitle: matchedProduct.title,
@@ -3494,7 +3506,7 @@ var handleOrderCreation = async (req, res) => {
         category: matchedProduct.categoryLabel || matchedProduct.category,
         productType: matchedProduct.productType || "DOWNLOAD",
         price: serverPrice,
-        quantity,
+        quantity: 1,
         downloadUrl: `/api/downloads/${matchedProduct.id}`,
         fileSize: matchedProduct.fileSize || "12.4 MB",
         version: matchedProduct.version || "v1.2.0",

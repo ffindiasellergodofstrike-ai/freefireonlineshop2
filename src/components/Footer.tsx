@@ -52,7 +52,7 @@ export const Footer: React.FC = () => {
             <div className="space-y-1">
               <h4 className="text-sm font-semibold text-white tracking-tight">Created and Sold by FFSHOP</h4>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                Every template is created and owned by Prankrishna Das and sold directly by FFSHOP.
+                I create the templates and sell them directly through FFSHOP. — Prankrishna Das, owner
               </p>
             </div>
           </div>

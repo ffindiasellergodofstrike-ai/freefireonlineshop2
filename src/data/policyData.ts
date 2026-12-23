@@ -18,7 +18,7 @@ export interface Policy {
 const immediateEmailDelivery = 'As soon as FFDigital verifies payment, we automatically send an email with a secure download link to the address provided at checkout.';
 const noCancellationWindow = 'Paid digital orders have no cancellation window because fulfillment starts as soon as payment is verified.';
 const nonDeliverySupport = 'If you paid and did not receive a working download link, contact ffdigital.support@gmail.com or call +91 9793970031 with your order ID and payment reference. We can initiate a refund if we verify that payment succeeded and delivery could not be completed.';
-const originalProductOwnership = 'Prankrishna Das, the sole proprietor of FFSHOP, creates and owns FFDigital’s original templates, source code and product materials. FFSHOP sells them directly. No third-party seller, reseller or supplier creates or sources these products for FFSHOP.';
+const originalProductOwnership = 'I’m Prankrishna Das, the sole proprietor of FFSHOP. I built FFDigital and create and own the original templates, source code, documentation and product materials I publish here. I sell my work directly through FFSHOP.';
 
 const rawPolicyData: Record<string, Policy> = {
   terms: {
@@ -35,7 +35,7 @@ const rawPolicyData: Record<string, Policy> = {
       {
         id: "operator-identity",
         title: "1. Business identity",
-        content: "FFSHOP is a sole proprietorship of Prankrishna Das operating FFDigital at https://www.ffdigital.shop/. We sell downloadable website templates, source code and related developer assets. Our registered business address is House no 417, Near Santosh Tea stall, Labour Chauraha, Shantipuram, Prayagraj, Uttar Pradesh – 211013, India."
+        content: "I’m Prankrishna Das. I run FFDigital at https://www.ffdigital.shop/ through my sole proprietorship, FFSHOP. I sell my downloadable website templates, source code and related developer assets. My registered business address is House no 417, Near Santosh Tea stall, Labour Chauraha, Shantipuram, Prayagraj, Uttar Pradesh – 211013, India."
       },
       {
         id: "binding-agreement",
@@ -45,7 +45,7 @@ const rawPolicyData: Record<string, Policy> = {
       {
         id: "pricing-payments",
         title: "3. Pricing and payment",
-        content: "Prices are in Indian rupees (INR) and represent a one-time charge for the listed digital package. Check your order total, including any applied discounts and applicable charges, before paying. We fulfill orders after payment confirmation."
+        content: "Prices are in Indian rupees (INR) and represent a one-time charge for the listed digital package. You may include different products in an order, with one copy of each product. Check your order total, including any applied discounts and applicable charges, before paying. We fulfill orders after payment confirmation."
       },
       {
         id: "digital-product-delivery",
@@ -307,8 +307,7 @@ const rawPolicyData: Record<string, Policy> = {
     subtitle: 'Legal regulations declaring absolute ownership of source files, templates, and protection clauses.',
     lastUpdated: '[DATE]',
     quickSummary: [
-      'Prankrishna Das owns the original source code, designs and documentation created for FFDigital.',
-      'Created and owned strictly by individual Proprietor Prankrishna Das.',
+      'I own the original source code, designs and documentation I create for FFDigital.',
       'No resale, redistribution, or modification for competing purposes.',
       'Active legal protection under the Indian Copyright Act, 1957.',
     ],
@@ -568,7 +567,7 @@ const rawPolicyData: Record<string, Policy> = {
     subtitle: 'Official guidelines regarding digital file hosting, content integrity, and intellectual property on FFDigital.',
     lastUpdated: '[DATE]',
     quickSummary: [
-      'FFSHOP sells only original products created by its proprietor, Prankrishna Das.',
+      'I create and sell my own original products through FFSHOP.',
       'Prohibits illegal resale, hotlinking, or redistribution of files.',
       'Allows user customizations for personal and client project implementation.',
       'Active enforcement under copyright laws and intellectual property treaties.',

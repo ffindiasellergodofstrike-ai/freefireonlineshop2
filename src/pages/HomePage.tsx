@@ -28,7 +28,7 @@ export const HomePage: React.FC = () => {
 
             {/* Subtitle */}
             <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
-              Shop original website templates and editable source code created by FFSHOP proprietor Prankrishna Das.
+              Shop original website templates and editable source code I build and sell through FFSHOP.
             </p>
 
             {/* Hero Search Bar */}
@@ -91,7 +91,7 @@ export const HomePage: React.FC = () => {
               Buy Directly from the Creator
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              FFSHOP develops and sells its own templates through FFDigital.
+              I’m Prankrishna Das. I design the templates, write the source code and sell my work directly through FFDigital.
             </p>
           </div>
 
@@ -105,7 +105,7 @@ export const HomePage: React.FC = () => {
               <div className="space-y-1">
                 <h3 className="text-xs font-semibold text-slate-900 uppercase tracking-wider">Original Products</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Prankrishna Das owns the original designs, source code and product materials offered here.
+                  I own the original designs, source code and product materials you see in the catalog.
                 </p>
               </div>
             </div>
