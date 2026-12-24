@@ -25,7 +25,7 @@ const rawPolicyData: Record<string, Policy> = {
     slug: "terms",
     title: "Terms & Conditions",
     subtitle: "Terms for using FFDigital and buying downloadable products from FFSHOP.",
-    lastUpdated: "December 23, 2026",
+    lastUpdated: 'December 24, 2026',
     quickSummary: [
       "FFDigital is operated by FFSHOP, a sole proprietorship of Prankrishna Das.",
       "Product prices are one-time amounts in Indian rupees (INR).",
@@ -83,7 +83,7 @@ const rawPolicyData: Record<string, Policy> = {
     slug: "refund",
     title: "Refund & Cancellation Policy",
     subtitle: "Eligibility, request deadlines and processing times for digital purchases from FFSHOP.",
-    lastUpdated: "December 23, 2026",
+    lastUpdated: 'December 24, 2026',
     quickSummary: [
       "Submit eligible refund requests within 7 calendar days.",
       noCancellationWindow,
@@ -127,7 +127,7 @@ const rawPolicyData: Record<string, Policy> = {
     slug: 'delivery',
     title: 'Shipping & Delivery Policy',
     subtitle: 'Official digital delivery guidelines for all templates, source code, and electronic products on FFDigital.',
-    lastUpdated: '[DATE]',
+    lastUpdated: 'December 24, 2026',
     quickSummary: [
       'FFDigital sells exclusively digital downloadable products, website templates, and source code.',
       'Paid orders may also show a download link on the order confirmation page or account dashboard.',
@@ -167,7 +167,7 @@ const rawPolicyData: Record<string, Policy> = {
     slug: 'chargebacks',
     title: 'Chargeback & Payment Dispute Policy',
     subtitle: 'How I review payment disputes, what records I check, and how to get help.',
-    lastUpdated: 'December 23, 2026',
+    lastUpdated: 'December 24, 2026',
     quickSummary: [
       'Contact FFSHOP for help with failed delivery, duplicate debits or other billing issues.',
       'I review payment, email dispatch and download records for the affected order.',
@@ -234,7 +234,7 @@ const rawPolicyData: Record<string, Policy> = {
     slug: "privacy",
     title: "Privacy Policy",
     subtitle: "How FFSHOP handles personal information when you use FFDigital.",
-    lastUpdated: "December 23, 2026",
+    lastUpdated: 'December 24, 2026',
     quickSummary: [
       "We use contact and order details to fulfill purchases, verify payments and provide support.",
       "Payment providers process payment credentials on their checkout pages.",
@@ -546,7 +546,7 @@ const rawPolicyData: Record<string, Policy> = {
     slug: 'cancellation',
     title: 'Cancellation Policy',
     subtitle: 'Automatic fulfillment of paid digital orders and help with non-delivery.',
-    lastUpdated: 'December 23, 2026',
+    lastUpdated: 'December 24, 2026',
     quickSummary: [
       noCancellationWindow,
       'FFDigital emails the download link immediately after payment verification.',
@@ -598,7 +598,7 @@ const rawPolicyData: Record<string, Policy> = {
     slug: 'shipping-delivery',
     title: 'Shipping & Delivery Policy',
     subtitle: 'Our transparent guidelines explaining digital-first electronic delivery schedules and template fulfillment.',
-    lastUpdated: '[DATE]',
+    lastUpdated: 'December 24, 2026',
     quickSummary: [
       'FFDigital sells exclusively digital software templates, scripts, and electronic resources.',
       'Paid orders may also show a download link on the order confirmation page or account dashboard.',
