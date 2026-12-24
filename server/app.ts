@@ -2,6 +2,7 @@ import express, { Request, Response, NextFunction } from 'express';
 import path from 'path';
 import crypto from 'crypto';
 import { isIP } from 'node:net';
+import { waitUntil } from '@vercel/functions';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -1500,6 +1501,30 @@ app.post('/api/downloads/:productId/token', requireAuth, async (req: Authenticat
   }
 });
 
+function downloadAudit(req: Request, token: { userId: string; orderId: string; productId: string }, source: string) {
+  const requestId = generateRequestId();
+  return (eventType: 'EMAIL_DOWNLOAD_LINK_REQUESTED' | 'DOWNLOAD_COMPLETED' | 'DOWNLOAD_FAILED') =>
+    AuditLogger.log({
+      eventType,
+      eventStatus: eventType === 'DOWNLOAD_FAILED' ? 'FAILED' : 'SUCCESS',
+      requestId,
+      userId: token.userId,
+      orderId: token.orderId,
+      productId: token.productId,
+      source,
+      ip: getPaymentRequestIp(req),
+    }).catch(() => console.warn('Could not save download audit event:', requestId, eventType));
+}
+
+function recordDownloadTransfer(res: Response, audit: ReturnType<typeof downloadAudit>) {
+  // close fires after finish for a successful transfer and also on a disconnect.
+  waitUntil(new Promise<void>((resolve) => {
+    res.once('close', () => {
+      void audit(res.writableFinished ? 'DOWNLOAD_COMPLETED' : 'DOWNLOAD_FAILED').then(() => resolve());
+    });
+  }));
+}
+
 app.get('/api/downloads/stream', async (req: Request, res: Response) => {
   try {
     const token = req.query.token as string;
@@ -1545,6 +1570,7 @@ app.get('/api/downloads/stream', async (req: Request, res: Response) => {
     await FirebaseRtdb.savePurchase(tokenData.userId, purchase.purchaseId, purchase);
 
     const filename = `${tokenData.productId}-package.zip`;
+    recordDownloadTransfer(res, downloadAudit(req, tokenData, 'ACCOUNT_DOWNLOAD'));
     SecureFileManager.streamProductFileToResponse(source, filename, res);
   } catch (err: any) {
     if (!res.headersSent) {
@@ -1557,10 +1583,11 @@ app.get('/api/downloads/stream', async (req: Request, res: Response) => {
   }
 });
 
-app.get('/api/downloads/email', async (req: Request, res: Response) => {
+const handleEmailDownload = async (req: Request, res: Response) => {
   try {
-    const rawToken = typeof req.query.token === 'string' ? req.query.token : '';
-    if (!/^[A-Za-z0-9_-]{43}$/.test(rawToken)) {
+    const rawToken = req.method === 'POST' ? req.body?.token : req.query.token;
+    const confirmationPage = req.path.endsWith('/confirm');
+    if (typeof rawToken !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(rawToken)) {
       return res.status(400).send('A valid email download token is required.');
     }
 
@@ -1586,6 +1613,22 @@ app.get('/api/downloads/email', async (req: Request, res: Response) => {
       return res.status(403).send('Active purchase access not found for this download.');
     }
 
+    const audit = downloadAudit(req, tokenData, 'EMAIL_DOWNLOAD');
+    if (req.method === 'GET') waitUntil(audit('EMAIL_DOWNLOAD_LINK_REQUESTED'));
+    if (confirmationPage) {
+      res.set('Cache-Control', 'private, no-store');
+      res.set('Referrer-Policy', 'no-referrer');
+      return res.type('html').send(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download your FFDigital purchase</title></head>
+<body><main><h1>Download your FFDigital purchase</h1>
+<p>Select Download ZIP to save the purchased files to your device.</p>
+<form method="post" action="/api/downloads/email">
+<input type="hidden" name="token" value="${rawToken}">
+<button type="submit">Download ZIP</button>
+</form></main></body></html>`);
+    }
+
     const currentCount = Number(purchase.downloadCount || 0);
     const limit = Number(purchase.downloadLimit || 10);
     if (currentCount >= limit) {
@@ -1601,6 +1644,7 @@ app.get('/api/downloads/email', async (req: Request, res: Response) => {
     purchase.downloadCount = currentCount + 1;
     await FirebaseRtdb.savePurchase(tokenData.userId, purchase.purchaseId, purchase);
 
+    recordDownloadTransfer(res, audit);
     SecureFileManager.streamProductFileToResponse(source, `${tokenData.productId}-package.zip`, res);
   } catch (err: any) {
     if (!res.headersSent) {
@@ -1611,7 +1655,11 @@ app.get('/api/downloads/email', async (req: Request, res: Response) => {
     }
     res.destroy(err);
   }
-});
+};
+
+app.get('/api/downloads/email/confirm', handleEmailDownload);
+app.get('/api/downloads/email', handleEmailDownload); // Previously issued email links
+app.post('/api/downloads/email', handleEmailDownload);
 
 app.get('/api/invoices/email', async (req: Request, res: Response) => {
   try {

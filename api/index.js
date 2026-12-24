@@ -2,6 +2,7 @@
 import express from "express";
 import crypto5 from "crypto";
 import { isIP } from "node:net";
+import { waitUntil } from "@vercel/functions";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import cors from "cors";
@@ -1290,6 +1291,8 @@ var PRODUCTS = [
     gallery: [
       linknestCover
     ],
+    technologyStack: "HTML, CSS and JavaScript",
+    packageNote: "The displayed 6.7 KB refers to the compressed ZIP. The download contains the complete editable HTML, CSS and JavaScript for the creator page, an SVG favicon, and setup and deployment guides. The \u20B9550 price covers the responsive profile and store layout, product cards, checkout-link setup, social and contact buttons, and light and dark themes. Edit the files and deploy them to Vercel, Netlify or GitHub Pages without a build step. Connect your own domain or use the hosted page as your Instagram bio link.",
     fileFormat: "HTML, CSS, JS (ZIP Archive)",
     fileSize: "6.7 KB",
     downloadUrl: "/downloads/linknest-pro-template.zip",
@@ -1381,6 +1384,7 @@ var PRODUCTS = [
     gallery: [
       neuraAiCover
     ],
+    technologyStack: "TypeScript, React, Vite and Tailwind CSS",
     fileFormat: "React/Vite-ready (ZIP Archive)",
     fileSize: "1.2 MB",
     downloadUrl: "/downloads/neura-ai-template.zip",
@@ -1495,6 +1499,7 @@ var PRODUCTS = [
     gallery: [
       finoraCover
     ],
+    technologyStack: "JavaScript (JSX), React, Vite and Tailwind CSS",
     fileFormat: "React/Vite-ready (ZIP Archive)",
     fileSize: "1.4 MB",
     downloadUrl: "/downloads/finora-template.zip",
@@ -1600,6 +1605,7 @@ var PRODUCTS = [
     gallery: [
       learnifyCover
     ],
+    technologyStack: "TypeScript, React, Vite and Tailwind CSS",
     fileFormat: "React/Vite-ready (ZIP Archive)",
     fileSize: "1.6 MB",
     downloadUrl: "/downloads/learnify-template.zip",
@@ -1713,6 +1719,7 @@ var PRODUCTS = [
     gallery: [
       veloraCover
     ],
+    technologyStack: "TypeScript, React, Vite and Tailwind CSS",
     fileFormat: "React/Vite-ready (ZIP Archive)",
     fileSize: "2.1 MB",
     downloadUrl: "/downloads/velora-template.zip",
@@ -1834,6 +1841,7 @@ var PRODUCTS = [
     gallery: [
       workhubCover
     ],
+    technologyStack: "TypeScript, React, Vite and Tailwind CSS",
     fileFormat: "React/Vite-ready (ZIP Archive)",
     fileSize: "3.4 MB",
     downloadUrl: "/downloads/workhub-template.zip",
@@ -2815,7 +2823,7 @@ var getPurchaseEmailLinkTtlMs = () => {
   const safeHours = Number.isFinite(configuredHours) ? Math.min(720, Math.max(1, configuredHours)) : 168;
   return safeHours * 60 * 60 * 1e3;
 };
-var buildEmailDownloadUrl = (token) => `${getAppUrl()}/api/downloads/email?token=${encodeURIComponent(token)}`;
+var buildEmailDownloadUrl = (token) => `${getAppUrl()}/api/downloads/email/confirm?token=${encodeURIComponent(token)}`;
 var buildInvoiceDownloadUrl = (token) => `${getAppUrl()}/api/invoices/email?token=${encodeURIComponent(token)}`;
 async function buildInvoicePdf(order) {
   const pdf = await PDFDocument.create();
@@ -4273,6 +4281,26 @@ app.post("/api/downloads/:productId/token", requireAuth, async (req, res) => {
     res.status(500).json({ success: false, message: "Failed to generate download token." });
   }
 });
+function downloadAudit(req, token, source) {
+  const requestId = generateRequestId();
+  return (eventType) => AuditLogger.log({
+    eventType,
+    eventStatus: eventType === "DOWNLOAD_FAILED" ? "FAILED" : "SUCCESS",
+    requestId,
+    userId: token.userId,
+    orderId: token.orderId,
+    productId: token.productId,
+    source,
+    ip: getPaymentRequestIp(req)
+  }).catch(() => console.warn("Could not save download audit event:", requestId, eventType));
+}
+function recordDownloadTransfer(res, audit) {
+  waitUntil(new Promise((resolve) => {
+    res.once("close", () => {
+      void audit(res.writableFinished ? "DOWNLOAD_COMPLETED" : "DOWNLOAD_FAILED").then(() => resolve());
+    });
+  }));
+}
 app.get("/api/downloads/stream", async (req, res) => {
   try {
     const token = req.query.token;
@@ -4305,6 +4333,7 @@ app.get("/api/downloads/stream", async (req, res) => {
     purchase.downloadCount = currentCount + 1;
     await FirebaseRtdb.savePurchase(tokenData.userId, purchase.purchaseId, purchase);
     const filename = `${tokenData.productId}-package.zip`;
+    recordDownloadTransfer(res, downloadAudit(req, tokenData, "ACCOUNT_DOWNLOAD"));
     SecureFileManager.streamProductFileToResponse(source, filename, res);
   } catch (err) {
     if (!res.headersSent) {
@@ -4314,10 +4343,11 @@ app.get("/api/downloads/stream", async (req, res) => {
     res.destroy(err);
   }
 });
-app.get("/api/downloads/email", async (req, res) => {
+var handleEmailDownload = async (req, res) => {
   try {
-    const rawToken = typeof req.query.token === "string" ? req.query.token : "";
-    if (!/^[A-Za-z0-9_-]{43}$/.test(rawToken)) {
+    const rawToken = req.method === "POST" ? req.body?.token : req.query.token;
+    const confirmationPage = req.path.endsWith("/confirm");
+    if (typeof rawToken !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(rawToken)) {
       return res.status(400).send("A valid email download token is required.");
     }
     const tokenHash = hashEmailDownloadToken(rawToken);
@@ -4337,6 +4367,21 @@ app.get("/api/downloads/email", async (req, res) => {
     if (!purchase) {
       return res.status(403).send("Active purchase access not found for this download.");
     }
+    const audit = downloadAudit(req, tokenData, "EMAIL_DOWNLOAD");
+    if (req.method === "GET") waitUntil(audit("EMAIL_DOWNLOAD_LINK_REQUESTED"));
+    if (confirmationPage) {
+      res.set("Cache-Control", "private, no-store");
+      res.set("Referrer-Policy", "no-referrer");
+      return res.type("html").send(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download your FFDigital purchase</title></head>
+<body><main><h1>Download your FFDigital purchase</h1>
+<p>Select Download ZIP to save the purchased files to your device.</p>
+<form method="post" action="/api/downloads/email">
+<input type="hidden" name="token" value="${rawToken}">
+<button type="submit">Download ZIP</button>
+</form></main></body></html>`);
+    }
     const currentCount = Number(purchase.downloadCount || 0);
     const limit = Number(purchase.downloadLimit || 10);
     if (currentCount >= limit) {
@@ -4348,6 +4393,7 @@ app.get("/api/downloads/email", async (req, res) => {
     await FirebaseRtdb.set(tokenPath, tokenData);
     purchase.downloadCount = currentCount + 1;
     await FirebaseRtdb.savePurchase(tokenData.userId, purchase.purchaseId, purchase);
+    recordDownloadTransfer(res, audit);
     SecureFileManager.streamProductFileToResponse(source, `${tokenData.productId}-package.zip`, res);
   } catch (err) {
     if (!res.headersSent) {
@@ -4356,7 +4402,10 @@ app.get("/api/downloads/email", async (req, res) => {
     }
     res.destroy(err);
   }
-});
+};
+app.get("/api/downloads/email/confirm", handleEmailDownload);
+app.get("/api/downloads/email", handleEmailDownload);
+app.post("/api/downloads/email", handleEmailDownload);
 app.get("/api/invoices/email", async (req, res) => {
   try {
     const rawToken = typeof req.query.token === "string" ? req.query.token : "";

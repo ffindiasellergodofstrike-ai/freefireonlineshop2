@@ -18,6 +18,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-router": "^1.170.38",
     "@types/multer": "^2.2.0",
+    "@vercel/functions": "2.2.13",
     "@vitejs/plugin-react": "^6.1.1",
     "bcryptjs": "^3.0.3",
     "canvas-confetti": "^1.9.4",

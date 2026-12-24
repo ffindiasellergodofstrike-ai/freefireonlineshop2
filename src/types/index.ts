@@ -31,6 +31,8 @@ export interface Product {
   reviewCount?: number;
   image: string;
   gallery?: string[];
+  technologyStack?: string;
+  packageNote?: string;
   fileFormat?: string;
   fileSize?: string;
   downloadUrl?: string;

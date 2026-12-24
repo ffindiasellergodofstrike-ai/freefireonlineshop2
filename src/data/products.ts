@@ -106,6 +106,8 @@ export const PRODUCTS: Product[] = [
     gallery: [
       linknestCover
     ],
+    technologyStack: 'HTML, CSS and JavaScript',
+    packageNote: 'The displayed 6.7 KB refers to the compressed ZIP. The download contains the complete editable HTML, CSS and JavaScript for the creator page, an SVG favicon, and setup and deployment guides. The ₹550 price covers the responsive profile and store layout, product cards, checkout-link setup, social and contact buttons, and light and dark themes. Edit the files and deploy them to Vercel, Netlify or GitHub Pages without a build step. Connect your own domain or use the hosted page as your Instagram bio link.',
     fileFormat: 'HTML, CSS, JS (ZIP Archive)',
     fileSize: '6.7 KB',
     downloadUrl: '/downloads/linknest-pro-template.zip',
@@ -199,6 +201,7 @@ export const PRODUCTS: Product[] = [
     gallery: [
       neuraAiCover
     ],
+    technologyStack: 'TypeScript, React, Vite and Tailwind CSS',
     fileFormat: 'React/Vite-ready (ZIP Archive)',
     fileSize: '1.2 MB',
     downloadUrl: '/downloads/neura-ai-template.zip',
@@ -315,6 +318,7 @@ export const PRODUCTS: Product[] = [
     gallery: [
       finoraCover
     ],
+    technologyStack: 'JavaScript (JSX), React, Vite and Tailwind CSS',
     fileFormat: 'React/Vite-ready (ZIP Archive)',
     fileSize: '1.4 MB',
     downloadUrl: '/downloads/finora-template.zip',
@@ -422,6 +426,7 @@ export const PRODUCTS: Product[] = [
     gallery: [
       learnifyCover
     ],
+    technologyStack: 'TypeScript, React, Vite and Tailwind CSS',
     fileFormat: 'React/Vite-ready (ZIP Archive)',
     fileSize: '1.6 MB',
     downloadUrl: '/downloads/learnify-template.zip',
@@ -537,6 +542,7 @@ export const PRODUCTS: Product[] = [
     gallery: [
       veloraCover
     ],
+    technologyStack: 'TypeScript, React, Vite and Tailwind CSS',
     fileFormat: 'React/Vite-ready (ZIP Archive)',
     fileSize: '2.1 MB',
     downloadUrl: '/downloads/velora-template.zip',
@@ -660,6 +666,7 @@ export const PRODUCTS: Product[] = [
     gallery: [
       workhubCover
     ],
+    technologyStack: 'TypeScript, React, Vite and Tailwind CSS',
     fileFormat: 'React/Vite-ready (ZIP Archive)',
     fileSize: '3.4 MB',
     downloadUrl: '/downloads/workhub-template.zip',

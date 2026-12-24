@@ -133,6 +133,11 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({ orders, onRefr
               <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl space-y-2">
                 <p className="font-semibold text-slate-900 dark:text-white">Customer Information</p>
                 <p className="text-slate-600 dark:text-slate-300">Email: {selectedOrder.customerEmail || selectedOrder.customer?.email}</p>
+                <p className="text-slate-600 dark:text-slate-300">
+                  Purchase email: {selectedOrder.emailDelivery?.sentAt
+                    ? `Accepted ${new Date(selectedOrder.emailDelivery.sentAt).toLocaleString()}`
+                    : selectedOrder.emailDelivery?.status || 'No dispatch recorded'}
+                </p>
                 <p className="text-slate-600 dark:text-slate-300">Payment ID: {selectedOrder.sabpaisaTxnId || selectedOrder.paymentId || selectedOrder.transactionId || 'N/A'}</p>
                 <p className="text-slate-600 dark:text-slate-300">Total: <strong className="text-slate-900 dark:text-white">₹{selectedOrder.total}</strong></p>
               </div>
@@ -179,6 +184,11 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({ orders, onRefr
                         <div>
                           <p className="font-semibold text-slate-900 dark:text-white">{log.eventType} <span className="text-slate-400 font-normal">({log.source})</span></p>
                           <p className="text-slate-500">{new Date(log.timestamp).toLocaleString()}</p>
+                          {['EMAIL_DOWNLOAD', 'ACCOUNT_DOWNLOAD'].includes(log.source) && (
+                            <p className="text-slate-500">
+                              {log.productId}{log.ip && log.ip !== '0.0.0.0' ? ` · IP ${log.ip}` : ''}
+                            </p>
+                          )}
                         </div>
                       </div>
                     ))}

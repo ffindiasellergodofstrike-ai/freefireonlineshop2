@@ -60,7 +60,7 @@ export const getPurchaseEmailLinkTtlMs = (): number => {
 };
 
 export const buildEmailDownloadUrl = (token: string): string => (
-  `${getAppUrl()}/api/downloads/email?token=${encodeURIComponent(token)}`
+  `${getAppUrl()}/api/downloads/email/confirm?token=${encodeURIComponent(token)}`
 );
 
 export const buildInvoiceDownloadUrl = (token: string): string => (

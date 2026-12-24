@@ -306,6 +306,19 @@ export const ProductDetailsPage: React.FC = () => {
               )}
             </div>
 
+            {product.technologyStack && (
+              <div className="text-xs leading-relaxed text-slate-600">
+                <h2 className="font-semibold text-slate-900">Languages and tools</h2>
+                <p>{product.technologyStack}</p>
+              </div>
+            )}
+            {product.packageNote && (
+              <div className="space-y-1 text-xs leading-relaxed text-slate-600">
+                <h2 className="font-semibold text-slate-900">What the ZIP includes</h2>
+                <p>{product.packageNote}</p>
+              </div>
+            )}
+
             {/* Purchase CTA Buttons */}
             <div className="space-y-2.5">
               <button

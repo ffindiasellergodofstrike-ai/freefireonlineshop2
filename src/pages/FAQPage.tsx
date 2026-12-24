@@ -79,7 +79,7 @@ export const FAQPage: React.FC = () => {
       category: 'Refunds',
       question: 'What is your refund policy?',
       answer:
-        'If your payment was confirmed and we could not deliver a working link for the correct product, contact support within 7 calendar days. We can initiate a refund after verifying non-delivery. After successful delivery, the purchase is final under our policy, subject to statutory rights. Paid digital orders have no cancellation window.',
+        'If you have not successfully downloaded the ZIP, contact support within 7 calendar days of payment confirmation. We review email dispatch, link requests and completed transfer records. Receiving the email or clicking the link does not by itself make the purchase final. After a completed download, the purchase is normally final, subject to statutory rights.',
     },
   ];
 

@@ -17,7 +17,7 @@ export interface Policy {
 
 const immediateEmailDelivery = 'As soon as FFDigital verifies payment, we automatically send an email with a secure download link to the address provided at checkout.';
 const noCancellationWindow = 'Paid digital orders have no cancellation window because fulfillment starts as soon as payment is verified.';
-const nonDeliverySupport = 'If you paid and did not receive a working download link, contact ffdigital.support@gmail.com or call +91 9793970031 with your order ID and payment reference. We can initiate a refund if we verify that payment succeeded and delivery could not be completed.';
+const nonDeliverySupport = 'If you paid and did not receive the download email, could not download the ZIP, or have an unused purchase, contact ffdigital.support@gmail.com or call +91 9793970031 with your order ID and payment reference. We review the records and refund eligible items if there is no evidence of a completed download.';
 const originalProductOwnership = 'I’m Prankrishna Das, the sole proprietor of FFSHOP. I built FFDigital and create and own the original templates, source code, documentation and product materials I publish here. I sell my work directly through FFSHOP.';
 
 const rawPolicyData: Record<string, Policy> = {
@@ -50,7 +50,7 @@ const rawPolicyData: Record<string, Policy> = {
       {
         id: "digital-product-delivery",
         title: "4. Digital delivery and cancellation",
-        content: `${immediateEmailDelivery} ${noCancellationWindow} See the Refund & Cancellation Policy for non-delivery claims.`
+        content: `${immediateEmailDelivery} ${noCancellationWindow} See the Refund & Cancellation Policy for unused purchases and delivery issues.`
       },
       {
         id: "intellectual-property",
@@ -87,24 +87,24 @@ const rawPolicyData: Record<string, Policy> = {
     quickSummary: [
       "Submit eligible refund requests within 7 calendar days.",
       noCancellationWindow,
-      "If verified payment succeeded and we could not deliver the correct product, we can initiate a refund. The purchase is final once our server successfully delivers the correct product, subject to statutory rights.",
+      "A digital product is eligible for a refund if its ZIP was not successfully downloaded and you report it within the request window. Receiving the email or visiting the download link does not by itself affect eligibility.",
       "Contact us by email or phone. Approved refunds go to the original payment method within 5 to 7 working days."
     ],
     sections: [
       {
         id: "refund-eligibility",
-        title: "1. Verified non-delivery and completed orders",
-        content: `If payment was verified and our server did not successfully deliver a working download link for the purchased product, we can initiate a refund after reviewing the payment and delivery records. Once our server successfully delivers that link, the purchase is final under this policy, even if the link has not been opened or the files have not been downloaded. Duplicate charges and debits for failed orders can be reviewed separately. Your statutory rights still apply.`
+        title: "1. Refund eligibility and completed downloads",
+        content: "If payment was verified and the ZIP was not successfully downloaded, you may request a refund for the unused item. An email send attempt, opening a download link, or an interrupted transfer does not establish that the ZIP was downloaded. A completed download is normally final, subject to applicable consumer rights. For orders containing several products, we review each item separately. Duplicate charges, failed orders and materially incorrect files can be reviewed separately."
       },
       {
         id: "refund-request-window",
         title: "2. Refund request window",
-        content: "Report non-delivery within 7 calendar days of payment confirmation. If the email does not arrive after confirmation, you can contact us immediately. Report duplicate charges or a debit for a failed order within 7 calendar days of the relevant debit."
+        content: "Report an unused purchase or a delivery issue within 7 calendar days of payment confirmation. If the email does not arrive after confirmation, you can contact us immediately. Report duplicate charges or a debit for a failed order within 7 calendar days of the relevant debit."
       },
       {
         id: "refund-process",
         title: "3. How to request a refund",
-        content: "Email ffdigital.support@gmail.com or call +91 9793970031, Monday to Saturday, 10:00 AM to 6:00 PM IST. Include your order ID if available, payment reference, the email address or mobile number used at checkout, and a description of the issue. We review payment and delivery records within 24 to 48 business hours."
+        content: "Email ffdigital.support@gmail.com or call +91 9793970031, Monday to Saturday, 10:00 AM to 6:00 PM IST. Include your order ID if available, payment reference, the email address or mobile number used at checkout, and a description of the issue. We review requests within 24 to 48 business hours. We check payment confirmation, when our email provider accepted the message, when the download link was requested, and whether the server recorded a completed ZIP transfer. Order activity can include timestamps, product identifiers and the request IP address. We use the records alongside any information you provide. Incomplete records or a link request alone are insufficient to establish a completed download."
       },
       {
         id: "refund-timeline",
@@ -112,8 +112,13 @@ const rawPolicyData: Record<string, Policy> = {
         content: "Approved refunds are returned through the original payment provider to the payment method used for the order. Allow 5 to 7 working days from approval for the credit to appear, subject to your bank or payment provider."
       },
       {
+        id: "refund-disputes",
+        title: "5. If you dispute our decision",
+        content: "Reply to our decision email with your order reference and any missing details. I will recheck the payment and download records and explain the decision. You can also raise the issue through our Grievance Redressal Policy or use remedies available under applicable law."
+      },
+      {
         id: "order-cancellation",
-        title: "5. Paid digital orders and cancellation",
+        title: "6. Paid digital orders and cancellation",
         content: `${immediateEmailDelivery} ${noCancellationWindow}`
       }
     ]
@@ -161,34 +166,33 @@ const rawPolicyData: Record<string, Policy> = {
   chargebacks: {
     slug: 'chargebacks',
     title: 'Chargeback & Payment Dispute Policy',
-    subtitle: 'Strict legal terms and preventative guidelines regarding payment disputes, unjustified card chargebacks, and online billing.',
-    lastUpdated: '[DATE]',
+    subtitle: 'How I review payment disputes, what records I check, and how to get help.',
+    lastUpdated: 'December 23, 2026',
     quickSummary: [
-      'Customers must submit support tickets before initiating external chargebacks.',
-      'Unjustified chargebacks are treated as unauthorized acquisition of digital assets.',
-      'Triggers immediate account suspension and license revocation.',
-      'Active reporting to payment processors and anti-fraud databases.',
+      'Contact FFSHOP for help with failed delivery, duplicate debits or other billing issues.',
+      'I review payment, email dispatch and download records for the affected order.',
+      'You can request a second review, raise a grievance or use applicable financial dispute channels.',
     ],
     sections: [
       {
         id: 'pre-dispute-contact',
-        title: '1. Contacting Support First',
-        content: 'We are committed to providing smooth digital delivery and technical support. If you face download errors, duplicate charges, or billing confusion, you are required to open a support ticket or email us at ffdigital.support@gmail.com before contacting your financial institution. Over 99% of digital delivery issues can be resolved amicably within 24-48 business hours without resorting to formal bank disputes.'
+        title: '1. Request a review',
+        content: 'Email ffdigital.support@gmail.com or call +91 9793970031 with the order ID, payment reference and a description of the issue. I review the request within 24 to 48 business hours and explain the outcome. See the Refund & Cancellation Policy for the refund window and processing time.',
       },
       {
         id: 'unjustified-disputes',
-        title: '2. Definition of Unauthorized Disputes',
-        content: 'Filing a chargeback or payment dispute with your bank or credit card processor without first attempting to resolve the issue with the Proprietor is considered an unjustified dispute. Because digital goods cannot be physically "returned", opening a dispute while retaining access to downloaded source files or script archives constitutes fraudulent acquisition of intellectual property.'
+        title: '2. Records used in payment disputes',
+        content: 'I review the payment record, email dispatch status, link requests and completed ZIP transfers for the relevant products. A link request can come from a customer or an automated security tool. The request IP address or email dispatch alone is insufficient to establish a completed download.',
       },
       {
         id: 'account-banning',
-        title: '3. Consequences of Filing Unjustified Chargebacks',
-        content: 'Upon receipt of a chargeback notification from our payment processor (SabPaisa/UPI/Cards): (a) Your FFDigital account will be permanently suspended; (b) All license keys, updates, and access to download vaults will be immediately revoked; (c) Your IP and details will be blacklisted across our merchant network; (d) All historical purchases associated with your profile will be audited and deactivated.'
+        title: '3. If you disagree with the outcome',
+        content: 'Reply to my decision email with your order reference and additional details, or raise the matter through the Grievance Redressal Policy. You can also contact your payment provider or financial institution as permitted under its rules and applicable law.',
       },
       {
         id: 'legal-recourse',
-        title: '4. Reporting & Legal Recourse',
-        content: 'Unjustified disputes and payment fraud represent a breach of contract under Indian civil law and the Information Technology Act. We actively submit comprehensive defense dossiers to credit card companies, including server download logs, IP verification, and checkout policy agreements. We also report bad-faith transaction histories to secure payment network databases to protect merchant health.'
+        title: '4. Review with payment providers',
+        content: 'When a payment provider requests supporting records, I may provide relevant transaction details and order activity under the Privacy Policy and applicable law. Individual dispute outcomes depend on the evidence and the payment provider’s review.',
       }
     ]
   },
@@ -240,12 +244,12 @@ const rawPolicyData: Record<string, Policy> = {
       {
         id: "data-collection",
         title: "1. Information we collect",
-        content: "We collect information you provide, such as your name, email address, mobile number, and account, checkout and support details. We also record order details, payment status and references, session information and delivery records. Full card numbers and bank PINs are entered on the payment provider’s checkout page."
+        content: "We collect information you provide, such as your name, email address, mobile number, and account, checkout and support details. We also record order details, payment status and references, session information, and email dispatch status. Download activity connected with your order may include link request and transfer timestamps, product IDs and the IP address of the request. Full card numbers and bank PINs are entered on the payment provider’s checkout page."
       },
       {
         id: "data-usage",
         title: "2. How we use information",
-        content: "We use your information to create accounts, verify payments, send order confirmations, deliver files, provide support, prevent fraud, keep required records and comply with applicable law."
+        content: "We use your information to create accounts, verify payments, send order confirmations, deliver files, provide support, review refund and delivery disputes, prevent fraud, keep required records and comply with applicable law."
       },
       {
         id: "third-party-sharing",
@@ -552,7 +556,7 @@ const rawPolicyData: Record<string, Policy> = {
       {
         id: 'cancellation-overview',
         title: '1. Paid digital orders',
-        content: `${immediateEmailDelivery} ${noCancellationWindow} After our server successfully delivers the link for the correct product, the order is final under this policy, subject to statutory rights.`,
+        content: `${immediateEmailDelivery} ${noCancellationWindow} An unused product may qualify for a refund under the Refund & Cancellation Policy. A completed download is normally final, subject to statutory rights.`,
       },
       {
         id: 'cancellation-refund',

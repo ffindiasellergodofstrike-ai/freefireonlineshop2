@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { AddressInfo } from 'node:net';
+import { Readable } from 'node:stream';
+import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
 import { FirebaseRtdb } from './firebaseRtdb';
 import { AuditLogger } from './audit';
+import { SecureFileManager } from './secureFiles';
 import { computeSabpaisaWebhookHmacBase64 } from './sabpaisa';
 
 const TEST_CLIENT_CODE = 'GARE1';
@@ -34,6 +37,7 @@ test('passwordless guest checkout creates session, blocks admin takeover, and de
   const purchasesStore = new Map<string, any>();
   const downloadsStore = new Map<string, any>();
   const sentEmails: any[] = [];
+  const auditEvents: any[] = [];
   const originalFetch = globalThis.fetch;
 
   usersStore.set('admin-user-1', {
@@ -105,7 +109,12 @@ test('passwordless guest checkout creates session, blocks admin takeover, and de
     context.mock.method(FirebaseRtdb, 'saveUserDownload', async (userId: string, downloadId: string, data: any) => {
       downloadsStore.set(downloadId, { ...structuredClone(data), userId });
     });
-    context.mock.method(AuditLogger, 'log', async () => undefined);
+    context.mock.method(AuditLogger, 'log', async (event: unknown) => { auditEvents.push(event); });
+    const testZip = Buffer.from('504b0506000000000000000000000000000000000000', 'hex');
+    context.mock.method(SecureFileManager, 'openProductFile', async () => ({
+      stream: Readable.from([testZip]),
+      contentLength: testZip.length,
+    }));
 
     globalThis.fetch = async (input: any, init?: any) => {
       const url = String(input);
@@ -250,6 +259,30 @@ test('passwordless guest checkout creates session, blocks admin takeover, and de
     assert.equal(sentEmails.length, 1);
     assert.equal(sentEmails[0].to, 'rahul@example.test');
     assert.equal(sentEmails[0].attachments[0].filename, `invoice-${createdOrder.id}.pdf`);
+    const confirmationPath = sentEmails[0].text.match(/\/api\/downloads\/email\/confirm\?token=[A-Za-z0-9_-]{43}/)?.[0];
+    assert.ok(confirmationPath);
+    const confirmation = await originalFetch(base + confirmationPath);
+    assert.equal(confirmation.status, 200);
+    assert.match(await confirmation.text(), /Download ZIP/);
+    assert.equal(auditEvents.filter(event => event.eventType === 'EMAIL_DOWNLOAD_LINK_REQUESTED').length, 1);
+    assert.equal(auditEvents.filter(event => event.eventType === 'DOWNLOAD_COMPLETED').length, 0);
+
+    const emailToken = new URL(base + confirmationPath).searchParams.get('token')!;
+    const download = await originalFetch(`${base}/api/downloads/email`, {
+      method: 'POST',
+      body: new URLSearchParams({ token: emailToken }),
+    });
+    assert.equal(download.status, 200);
+    assert.deepEqual(Buffer.from(await download.arrayBuffer()), testZip);
+    for (let attempt = 0; attempt < 10 && !auditEvents.some(event => event.eventType === 'DOWNLOAD_COMPLETED'); attempt++) {
+      await delay(10);
+    }
+    const completed = auditEvents.find(event => event.eventType === 'DOWNLOAD_COMPLETED');
+    assert.equal(completed?.orderId, createdOrder.id);
+    assert.equal(completed?.productId, 'linknest-pro');
+    assert.equal(completed?.source, 'EMAIL_DOWNLOAD');
+    assert.equal(completed?.ip, '127.0.0.1');
+
 
     const userOrdersRes = await originalFetch(`${base}/api/user/orders`, {
       headers: { Cookie: sidCookie },

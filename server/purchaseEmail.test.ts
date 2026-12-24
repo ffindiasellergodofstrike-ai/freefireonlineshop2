@@ -40,7 +40,7 @@ test('email item and invoice URLs stay on the application domain', () => {
   try {
     const url = buildEmailDownloadUrl('safe_token');
     const invoiceUrl = buildInvoiceDownloadUrl('invoice_token');
-    assert.equal(url, 'https://www.ffdigital.shop/api/downloads/email?token=safe_token');
+    assert.equal(url, 'https://www.ffdigital.shop/api/downloads/email/confirm?token=safe_token');
     assert.equal(invoiceUrl, 'https://www.ffdigital.shop/api/invoices/email?token=invoice_token');
     assert.doesNotMatch(url, /mega\.nz/i);
     assert.doesNotMatch(invoiceUrl, /mega\.nz/i);
@@ -54,7 +54,7 @@ test('email links use the configured storefront URL', () => {
   const priorUrl = process.env.APP_URL;
   process.env.APP_URL = 'https://shop.example.com/some-path';
   try {
-    assert.equal(buildEmailDownloadUrl('safe_token'), 'https://shop.example.com/api/downloads/email?token=safe_token');
+    assert.equal(buildEmailDownloadUrl('safe_token'), 'https://shop.example.com/api/downloads/email/confirm?token=safe_token');
     assert.equal(buildInvoiceDownloadUrl('safe_token'), 'https://shop.example.com/api/invoices/email?token=safe_token');
   } finally {
     if (priorUrl === undefined) delete process.env.APP_URL;
@@ -66,7 +66,7 @@ test('professional purchase email escapes data and includes item, invoice, and t
   const html = buildPurchaseEmailHtml(order, [{
     productId: 'demo-product',
     productTitle: 'Demo & Product',
-    downloadUrl: 'https://shop.example.com/api/downloads/email?token=safe_token',
+    downloadUrl: 'https://shop.example.com/api/downloads/email/confirm?token=safe_token',
     expiresAt: Date.now() + 60_000,
   }], {
     invoiceUrl: 'https://shop.example.com/api/invoices/email?token=invoice_token',
